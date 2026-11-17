@@ -10,22 +10,22 @@ bool CCD_HS101::loadDll()
         return false;
     }
 
-#define R(name) name = (name##Fn)m_lib.resolve("psiccd2_" #name)
+#define RESOLVE(name) name = (name##Fn)m_lib.resolve("psiccd2_" #name)
 
-    R(Init);
-    R(GetDevCount);
-    R(OpenDevice);
-    R(CloseDevice);
-    R(GetLastError);
-    R(SetParameters);
-    R(GetParameters);
-    R(StartWaitMeasure);
-    R(GetData);
-    R(AbortScan);
-    R(SetCoolingOn);
-    R(SetCoolingOff);
+    RESOLVE(Init);
+    RESOLVE(GetDevCount);
+    RESOLVE(OpenDevice);
+    RESOLVE(CloseDevice);
+    RESOLVE(GetLastError);
+    RESOLVE(SetParameters);
+    RESOLVE(GetParameters);
+    RESOLVE(StartWaitMeasure);
+    RESOLVE(GetData);
+    RESOLVE(AbortScan);
+    RESOLVE(SetCoolingOn);
+    RESOLVE(SetCoolingOff);
 
-#undef R
+#undef RESOLVE
 
     if(Init && GetDevCount && OpenDevice && CloseDevice)
         return true;
@@ -38,6 +38,7 @@ bool CCD_HS101::loadDll()
 
 bool CCD_HS101::loadCamera()
 {
+    loadDll();
 
                 const char* ipCCD = "192.168.240.181";
                 bool ok = Init(ipCCD);

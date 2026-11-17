@@ -1,5 +1,5 @@
-#include "SpectralDevices.h"
-#include "CCD_HS101.h"
+#include "spectraldevices.h"
+#include "ccd_hs101.h"
 #include <QElapsedTimer>
 #include <QThread>
 #include <QDebug>
@@ -18,8 +18,6 @@ SpectralDevices::~SpectralDevices()
 
 bool SpectralDevices::load(QStringList listDevice, HWND hwnd)
 {
-
-    qDebug() << "before:" << dm160 << ms7504;
     bool status = false;
     if (listDevice.contains("DM160"))
     {
@@ -31,6 +29,11 @@ bool SpectralDevices::load(QStringList listDevice, HWND hwnd)
     {
         ms7504 = new DevCtrl;
         status = ms7504->loadDevice(hwnd,0,"",true);
+    }
+    if (listDevice.contains("CCDHS101"))
+    {
+        hs101 = new CCD_HS101;
+        status = hs101->loadCamera();
     }
     return status;
 }
@@ -47,6 +50,17 @@ if(hs101)
 return true;
 }
 
+bool SpectralDevices::loadAll(HWND hwnd)
+{
+    return 0;
+}
+
+bool SpectralDevices::readAll()
+{
+    emit readAllDone(dm160_settings, ms7504_settings, hs101_settings);
+return 0;
+}
+
 bool SpectralDevices::initCCD()
 {
     bool status = false;
@@ -58,6 +72,11 @@ bool SpectralDevices::initCCD()
         return true;
 
     return false;
+}
+
+void SpectralDevices::read_dm160()
+{
+
 }
 
 

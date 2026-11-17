@@ -2,7 +2,8 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <SpectralDevices.h>
+#include <spectraldevices.h>
+#include "QVariantMap"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -16,14 +17,28 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+public:
+
+    using WidgetCallback = std::function<void(QWidget*)>;
 
 
+private slots:
+    void on_startButton_clicked();
 
 private:
+
+    void parseToGUI(const QVariantMap& dm160, const QVariantMap& ms7504, const QVariantMap& ccd);
+
     SpectralDevices* deviceManager;
 
     void cmdSend();
     void dispatchCMD(QString);
+
+    void parseWidgetSignals();
+    void connectWidget(QWidget* w, const WidgetCallback& callback);
+    void collectData_DM160(QWidget* w);
+
+
 
 private:
     Ui::MainWindow *ui;

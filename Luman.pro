@@ -27,8 +27,7 @@ HEADERS += \
     spectraldevices.h
 
 FORMS += \
-    MainWindow2.ui \
-    PL_Spectroscopy_MainWindow.ui \
+    TestoWindow.ui \
     mainwindow.ui
 
 #TRANSLATIONS += \

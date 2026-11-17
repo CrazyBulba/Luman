@@ -9,7 +9,7 @@
 #include <windows.h>
 #include <cstdint>
 #include "QList"
-
+#include "QVariantMap"
 
 class SpectralDevices : public QObject
 {
@@ -20,11 +20,48 @@ public:
 
     bool load(QStringList listDevice, HWND hwnd);
     bool freeAllDevices();
+    //READ
+    bool loadAll(HWND hwnd);
+    bool readAll();
 
     //ccd
     bool initCCD();
 
+
+signals:
+    void readAllDone(const QVariantMap& dm160_settings, const QVariantMap& ms7504_settings, const QVariantMap& hs101_settings);
+
+    //
+
+
 private:
+
+    void read_dm160();
+
+    QVariantMap dm160_settings = {
+        // Position
+        {"CurrentWL",     620.0},      // double, нм  ← спинбокс Position
+
+        // Grating
+        {"Grating",       0},          // int, индекс комбобокса (1200 lines/mm и т.д.)
+
+        // Filter
+        {"FilterAuto",    false},      // bool, чекбокс Auto
+        {"Filter",        0},          // int, индекс комбобокса (300-550 nm и т.д.)
+
+        // Shutter
+        {"Shutter1",      false},      // bool или int (Open/Close)
+
+        // Служебное (по желанию)
+        {"IsMoving",      false}
+    };
+
+    QVariantMap hs101_settings = {
+        {"Version", 1} //Int
+    };
+    QVariantMap ms7504_settings = {
+        {"CurrentWL", 500.0} //Double
+    };
 
     DevCtrl* dm160 = nullptr;
     DevCtrl* ms7504 = nullptr;
