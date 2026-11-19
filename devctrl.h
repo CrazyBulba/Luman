@@ -130,7 +130,7 @@ public:
     // Указатели
     InitDeviceFn InitDevice = nullptr;
     InitDeviceExFn InitDeviceEx = nullptr;
-    InitDeviceEx2Fn InitDeviceEx2 = nullptr;
+    InitDeviceEx2Fn InitDeviceEx2 = nullptr; //port number - order number port in os device list!
     FreeDeviceFn FreeDevice = nullptr;
     InitInstrumentFn InitInstrument = nullptr;
     SetWaveLengthFn SetWaveLength = nullptr;

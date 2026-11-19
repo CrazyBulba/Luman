@@ -18,11 +18,13 @@ public:
     explicit SpectralDevices(QObject *parent = nullptr);
     ~SpectralDevices();
 
-    bool load(QStringList listDevice, HWND hwnd);
+    bool load(QString deviceName, HWND hwnd);
     bool freeAllDevices();
     //READ
     bool loadAll(HWND hwnd);
     bool readAll();
+
+    bool setCurrWL(QString, int);
 
     //ccd
     bool initCCD();

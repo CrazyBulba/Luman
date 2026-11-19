@@ -16,25 +16,26 @@ SpectralDevices::~SpectralDevices()
 
 }
 
-bool SpectralDevices::load(QStringList listDevice, HWND hwnd)
+bool SpectralDevices::load(QString deviceName, HWND hwnd)
 {
     bool status = false;
-    if (listDevice.contains("DM160"))
+
+    if (deviceName.contains("DM160"))
     {
         dm160 = new DevCtrl;
-        status = dm160->loadDevice(hwnd,0,nullptr,true);
+        status = dm160->loadDevice(hwnd,0,"./DM160.cfg",true);
+        if (status)
+            qDebug() << "init " << deviceName << " - " << status;
     }
 
-    if (listDevice.contains("MS7504"))
+    else if (deviceName.contains("MS7504"))
     {
         ms7504 = new DevCtrl;
-        status = ms7504->loadDevice(hwnd,0,"",true);
+        status = ms7504->loadDevice(hwnd,0,"./MS7504.cfg",true);
+        if (status)
+            qDebug() << "init " << deviceName << " - " << status;
     }
-    if (listDevice.contains("CCDHS101"))
-    {
-        hs101 = new CCD_HS101;
-        status = hs101->loadCamera();
-    }
+
     return status;
 }
 
@@ -58,7 +59,27 @@ bool SpectralDevices::loadAll(HWND hwnd)
 bool SpectralDevices::readAll()
 {
     emit readAllDone(dm160_settings, ms7504_settings, hs101_settings);
-return 0;
+    return 0;
+}
+
+bool SpectralDevices::setCurrWL(QString deviceName, int wl)
+{
+    long shutter = 4096;
+    int a = 0;
+    char name [1024];
+    uint8_t state;
+    if (deviceName.contains("dm160"))
+    {
+         a = dm160->GetActiveDevice();
+    }
+    else if (deviceName.contains("ms7504"))
+    {
+         a = ms7504->GetActiveDevice();
+    }
+
+    qDebug() << "Device code: " << a;
+
+    return 0;
 }
 
 bool SpectralDevices::initCCD()

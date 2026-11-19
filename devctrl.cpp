@@ -128,15 +128,15 @@ bool DevCtrl::loadDevice(HWND hwnd, int comPort, const QString& cfgPath, bool sh
 {
     loadDll("Devctrl.dll");
 
-    uint8_t port = static_cast<uint8_t>(comPort);
+    uint8_t port = 0;
         const char* path = nullptr;
-
+/*
         QByteArray cfgUtf8;
         if (!cfgPath.isEmpty()) {
             cfgUtf8 = cfgPath.toUtf8();
             path = cfgUtf8.constData();
         }
-
+*/
         return InitDeviceEx2(hwnd, &port, path, showWindow);
 
 }

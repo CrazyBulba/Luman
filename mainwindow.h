@@ -34,6 +34,8 @@ private:
     void cmdSend();
     void dispatchCMD(QString);
 
+    bool loadAll();
+
     void parseWidgetSignals();
     void connectWidget(QWidget* w, const WidgetCallback& callback);
     void collectData_DM160(QWidget* w);
