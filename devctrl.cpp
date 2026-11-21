@@ -1,6 +1,8 @@
 #include "devctrl.h"
 
 #include <QDebug>
+#include "QDir"
+#include "QCoreApplication"
 
 DevCtrl::~DevCtrl()
 {
@@ -124,20 +126,16 @@ bool DevCtrl::loadDll(const QString& dllPath)
     return status;
 }
 
-bool DevCtrl::loadDevice(HWND hwnd, int comPort, const QString& cfgPath, bool showWindow)
+bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, bool showWindow)
 {
-    loadDll("Devctrl.dll");
+    QString fullPath = QCoreApplication::applicationDirPath() +/* "/" + deviceName +*/ "/Devctrl_" + deviceName + ".dll";
+    fullPath = QDir::toNativeSeparators(fullPath);
 
-    uint8_t port = 0;
-        const char* path = nullptr;
-/*
-        QByteArray cfgUtf8;
-        if (!cfgPath.isEmpty()) {
-            cfgUtf8 = cfgPath.toUtf8();
-            path = cfgUtf8.constData();
-        }
-*/
-        return InitDeviceEx2(hwnd, &port, path, showWindow);
+    loadDll(fullPath);
+    QString path = "";
+    QByteArray cfg = path.toLocal8Bit();
+
+    return InitDeviceEx2(hwnd, &comPort, nullptr, showWindow);
 
 }
 

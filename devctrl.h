@@ -14,7 +14,7 @@ public:
 
     ~DevCtrl();
 
-    bool loadDevice (HWND hwnd, int comPort, const QString& cfgPath, bool showWindow);
+    bool loadDevice (HWND hwnd, uint8_t comPort, const QString& cfgPath, bool showWindow);
     void unload();
 
     // ===== Инициализация =====

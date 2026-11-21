@@ -106,19 +106,25 @@ void MainWindow::dispatchCMD(QString line)
         return;
 
     QStringList parts = line.split(' ', Qt::SkipEmptyParts);
-    QString cmd = parts[0].toLower();
+    QString cmd = line;
 
-        if (cmd == "init")
+        if (cmd.contains("init"))
         {
-            //init DM160 and MS7504
             bool status = false;
-            //Handler MainWindow
-            HWND hwnd = reinterpret_cast<HWND>(this->winId());
-            status = deviceManager->load("DM160",hwnd);
-            status = deviceManager->load("MS7504",hwnd);
-             qDebug() << "InitDevice: " << status;
+
+            if (cmd.contains("DM160"))
+            {
+                HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
+                status = deviceManager->load("DM160", "COM0", hwndDM160);
+            }
+            else if (cmd.contains("MS7504"))
+            {
+                HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
+                status = deviceManager->load("MS7504", "COM0", hwndMS7504);
+            }
+            qDebug() << "Command Init. Res - " << status;
         }
-        else if (cmd == "initccd")
+        else if (cmd.contains("initccd"))
         {
             qDebug() << "Start Camera Init: ";
             bool status = false;
@@ -126,19 +132,20 @@ void MainWindow::dispatchCMD(QString line)
             qDebug() << "Init Camera: " << status;
         }
 
-        else if (cmd == "freedevice")
+        else if (cmd.contains("freedevice"))
         {
             deviceManager->freeAllDevices();
         }
-        if (cmd.contains("dm160wl340"))
+        else if (cmd.contains("infodm160"))
         {
             deviceManager->setCurrWL("dm160",1);
         }
-        else if (cmd.contains("ms7504wl340"))
+        else if (cmd.contains("infoms7504"))
         {
             deviceManager->setCurrWL("ms7504",1);
         }
-        else {
+        else
+        {
             qDebug() <<"Unknown command. Try: init or initccd of else";
         }
 }
@@ -156,8 +163,8 @@ bool MainWindow::loadAll()
     //Handler MainWindow
     qDebug() << "Start init spectral devices." << status;
     HWND hwnd = reinterpret_cast<HWND>(this->winId());
-    status = deviceManager->load("DM160",hwnd);
-    status = deviceManager->load("MS7504",hwnd);
+    status = deviceManager->load("DM160", "COM5", hwnd);
+    status = deviceManager->load("MS7504", "COM6", hwnd);
     qDebug() << "Result: " << status;
 
     return status;

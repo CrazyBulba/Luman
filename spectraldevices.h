@@ -18,7 +18,7 @@ public:
     explicit SpectralDevices(QObject *parent = nullptr);
     ~SpectralDevices();
 
-    bool load(QString deviceName, HWND hwnd);
+    bool load(QString deviceName, QString comPort, HWND hwnd);
     bool freeAllDevices();
     //READ
     bool loadAll(HWND hwnd);

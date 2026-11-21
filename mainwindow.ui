@@ -589,7 +589,7 @@
     <bool>true</bool>
    </property>
   </widget>
-  <widget class="QDockWidget" name="dockWidget_3">
+  <widget class="QDockWidget" name="dock_DM160">
    <property name="floating">
     <bool>false</bool>
    </property>
@@ -729,7 +729,7 @@
     </layout>
    </widget>
   </widget>
-  <widget class="QDockWidget" name="dockWidget_4">
+  <widget class="QDockWidget" name="dock_MS7504">
    <property name="windowTitle">
     <string>MS7504</string>
    </property>
@@ -909,7 +909,7 @@
     </layout>
    </widget>
   </widget>
-  <widget class="QDockWidget" name="dockWidget_5">
+  <widget class="QDockWidget" name="dock_CCD1">
    <property name="windowTitle">
     <string>Camera HS-101H</string>
    </property>
