@@ -40,22 +40,22 @@ bool CCD_HS101::loadCamera()
 {
     loadDll();
 
-                const char* ipCCD = "192.168.240.181";
-                bool ok = Init(ipCCD);
-                    qDebug() << "Init: " << ok;
-                    long int err = 0;
-                    err = OpenDevice(0,&mcuInfo,&camInfo);
-                    qDebug() << "OpenDevice : " << err;
-                    qDebug() << "Info: \n" <<
-                                "wSoftMajorVer: " << mcuInfo.wFPGAMajorVer <<
-                                "\nwSoftMinorVer: " << mcuInfo.wSoftMinorVer <<
-                                "\nwFPGAMajorVer: " << mcuInfo.wFPGAMajorVer <<
-                                "\nwFPGAMinorVer: " << mcuInfo.wFPGAMinorVer <<
-                                "\nszDeviceName: " << mcuInfo.szDeviceName <<
-                                "\nszSerial: " << mcuInfo.szSerial <<
-                                "\ndwOSMajorVer: " << mcuInfo.dwOSMajorVer <<
-                                "\ndwOSMinorVer: " << mcuInfo.dwOSMinorVer <<
-                                "\ndwOSPlatform: " << mcuInfo.dwOSPlatform;
+    const char* ipCCD = "192.168.240.181";
+    bool ok = Init(ipCCD);
+        qDebug() << "Init: " << ok;
+        long int err = 0;
+        err = OpenDevice(0,&mcuInfo,&camInfo);
+        qDebug() << "OpenDevice : " << err;
+        qDebug() << "Info: \n" <<
+                    "wSoftMajorVer: " << mcuInfo.wFPGAMajorVer <<
+                    "\nwSoftMinorVer: " << mcuInfo.wSoftMinorVer <<
+                    "\nwFPGAMajorVer: " << mcuInfo.wFPGAMajorVer <<
+                    "\nwFPGAMinorVer: " << mcuInfo.wFPGAMinorVer <<
+                    "\nszDeviceName: " << mcuInfo.szDeviceName <<
+                    "\nszSerial: " << mcuInfo.szSerial <<
+                    "\ndwOSMajorVer: " << mcuInfo.dwOSMajorVer <<
+                    "\ndwOSMinorVer: " << mcuInfo.dwOSMinorVer <<
+                    "\ndwOSPlatform: " << mcuInfo.dwOSPlatform;
 
     return ok;
 

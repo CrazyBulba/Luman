@@ -37,8 +37,12 @@ private:
     bool loadAll();
 
     void parseWidgetSignals();
-    void connectWidget(QWidget* w, const WidgetCallback& callback);
     void collectData_DM160(QWidget* w);
+    void collectData_MS7504(QWidget* w);
+    void collectData_CCD1(QWidget* w);
+    void onWidgetChanged(QWidget* w);
+    void connectWidget(QWidget* w);
+
 
 
 

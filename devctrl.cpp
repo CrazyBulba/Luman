@@ -136,11 +136,15 @@ bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, 
     QByteArray cfg = path.toLocal8Bit();
 
     return InitDeviceEx2(hwnd, &comPort, nullptr, showWindow);
-
 }
 
 void DevCtrl::unload()
 {
     if (m_lib.isLoaded())
         m_lib.unload();
+}
+
+void DevCtrl::readCFG()
+{
+
 }

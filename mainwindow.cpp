@@ -31,48 +31,99 @@ void MainWindow::parseWidgetSignals()
         if (name.isEmpty())
             continue;
 
-        if (name.startsWith("DM160_")) {
-            connectWidget(w, [this](QWidget* widget) {
-                collectData_DM160(widget);
-            });
-        }
-        else if (name.startsWith("CCD1_")) {
-
-        }
-        else if (name.startsWith("MS7504_")) {
-
+        if (name.startsWith("DM_") || name.startsWith("CCD1_") || name.startsWith("MS_"))
+        {
+            connectWidget(w);
         }
     }
 }
 
-void MainWindow::connectWidget(QWidget* w, const WidgetCallback& callback)
+void MainWindow::connectWidget(QWidget* w)
 {
-    if (!w || !callback)
+    if (!w)
         return;
 
     if (auto* sp = qobject_cast<QDoubleSpinBox*>(w)) {
-        connect(sp, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-                this, [w, callback](double){ callback(w); });
+        connect(sp,
+                QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+                this,
+                [this, w](double) {
+                    onWidgetChanged(w);
+                });
     }
-    else if (auto* isp = qobject_cast<QSpinBox*>(w)) {
-        connect(isp, QOverload<int>::of(&QSpinBox::valueChanged),
-                this, [w, callback](int){ callback(w); });
+    else if (auto* sp = qobject_cast<QSpinBox*>(w)) {
+        connect(sp,
+                QOverload<int>::of(&QSpinBox::valueChanged),
+                this,
+                [this, w](int) {
+                    onWidgetChanged(w);
+                });
     }
     else if (auto* cb = qobject_cast<QComboBox*>(w)) {
-        connect(cb, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                this, [w, callback](int){ callback(w); });
+        connect(cb,
+                QOverload<int>::of(&QComboBox::currentIndexChanged),
+                this,
+                [this, w](int) {
+                    onWidgetChanged(w);
+                });
     }
+
     else if (auto* chk = qobject_cast<QCheckBox*>(w)) {
         connect(chk, &QCheckBox::toggled,
-                this, [w, callback](bool){ callback(w); });
+                this, [this, w](bool) {
+                    onWidgetChanged(w);
+                });
     }
     else if (auto* le = qobject_cast<QLineEdit*>(w)) {
         connect(le, &QLineEdit::editingFinished,
-                this, [w, callback]{ callback(w); });
+                this, [this, w]() {
+                    onWidgetChanged(w);
+                });
+    }
+}
+
+
+
+void MainWindow::onWidgetChanged(QWidget* w)
+{
+    if (!w)
+        return;
+
+    const QString name = w->objectName();
+
+    if (name.startsWith("DM_"))
+    {
+        collectData_DM160(w);
+    }
+    else if (name.startsWith("CCD1_"))
+    {
+        collectData_CCD1(w);
+    }
+    else if (name.startsWith("MS_"))
+    {
+        collectData_MS7504(w);
     }
 }
 
 void MainWindow::collectData_DM160(QWidget* w)
+{
+    QString objName = w->objectName();
+
+    if (objName.contains("_CurrentWL"))
+    {
+        //deviceManager.
+    }
+}
+void MainWindow::collectData_MS7504(QWidget* w)
+{
+    QString objName = w->objectName();
+
+    if (objName.contains("_CurrentWL"))
+    {
+        //deviceManager->
+    }
+}
+void MainWindow::collectData_CCD1(QWidget* w)
 {
     QString objName = w->objectName();
 

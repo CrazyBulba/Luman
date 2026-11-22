@@ -608,7 +608,7 @@
        </property>
        <layout class="QGridLayout" name="monoGrid">
         <item row="1" column="0">
-         <widget class="QPushButton" name="pushButton_3">
+         <widget class="QPushButton" name="DM_EVENT_RESGO">
           <property name="text">
            <string>Res Go</string>
           </property>
@@ -622,7 +622,7 @@
          </widget>
         </item>
         <item row="5" column="0" colspan="2">
-         <widget class="QPushButton" name="pushButton_7">
+         <widget class="QPushButton" name="DM_CFG_SHUT1">
           <property name="text">
            <string>Shutter S1 is Open/Close</string>
           </property>
@@ -636,14 +636,14 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QPushButton" name="monoMoveButton">
+         <widget class="QPushButton" name="DM_EVENT_GOTO">
           <property name="text">
            <string>Goto</string>
           </property>
          </widget>
         </item>
         <item row="3" column="1">
-         <widget class="QComboBox" name="comboBox_2">
+         <widget class="QComboBox" name="DM_CFG_FILTRSEL">
           <item>
            <property name="text">
             <string>300-550 nm</string>
@@ -673,7 +673,7 @@
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="checkBox">
+           <widget class="QCheckBox" name="DM_CFG_FILTERAUTO">
             <property name="text">
              <string>Auto</string>
             </property>
@@ -682,7 +682,7 @@
          </layout>
         </item>
         <item row="0" column="1">
-         <widget class="QDoubleSpinBox" name="DM160_CurrentWL">
+         <widget class="QDoubleSpinBox" name="DM_CFG_CURRWL">
           <property name="suffix">
            <string> nm</string>
           </property>
@@ -698,7 +698,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QComboBox" name="monoGrating">
+         <widget class="QComboBox" name="DM_CFG_GRATSEL">
           <item>
            <property name="text">
             <string>1200 lines/mm</string>
@@ -752,10 +752,10 @@
          </widget>
         </item>
         <item row="6" column="1">
-         <widget class="QSpinBox" name="spinBox_2"/>
+         <widget class="QSpinBox" name="MS_CFG_EXITSLIT2"/>
         </item>
         <item row="1" column="1">
-         <widget class="QDoubleSpinBox" name="SD_MS7504_CurrentWavelenght">
+         <widget class="QDoubleSpinBox" name="MS_CFG_CURRWL">
           <property name="suffix">
            <string> nm</string>
           </property>
@@ -792,14 +792,14 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QPushButton" name="monoMoveButton_2">
+         <widget class="QPushButton" name="MS_EVENT_GOTO">
           <property name="text">
            <string>Goto</string>
           </property>
          </widget>
         </item>
         <item row="4" column="1">
-         <widget class="QComboBox" name="comboBox_4">
+         <widget class="QComboBox" name="MS_CFG_FILTRSEL">
           <item>
            <property name="text">
             <string>300-550 nm</string>
@@ -808,17 +808,17 @@
          </widget>
         </item>
         <item row="5" column="1">
-         <widget class="QSpinBox" name="spinBox"/>
+         <widget class="QSpinBox" name="MS_CFG_ENTRSLIT1"/>
         </item>
         <item row="2" column="0">
-         <widget class="QPushButton" name="pushButton_4">
+         <widget class="QPushButton" name="MS_EVENT_RESGO">
           <property name="text">
            <string>Res Go</string>
           </property>
          </widget>
         </item>
         <item row="3" column="1">
-         <widget class="QComboBox" name="monoGrating_2">
+         <widget class="QComboBox" name="M_CFG_GRATSEL">
           <item>
            <property name="text">
             <string>1200 lines/mm</string>
@@ -858,7 +858,7 @@
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="checkBox_2">
+           <widget class="QCheckBox" name="MS_CFG_FILTERAUTO">
             <property name="text">
              <string>Auto</string>
             </property>
@@ -867,14 +867,14 @@
          </layout>
         </item>
         <item row="7" column="0">
-         <widget class="QPushButton" name="pushButton_5">
+         <widget class="QPushButton" name="MS_CFG_SHUT1">
           <property name="text">
            <string>Shutter S1 Open/Close</string>
           </property>
          </widget>
         </item>
         <item row="7" column="1">
-         <widget class="QPushButton" name="pushButton_6">
+         <widget class="QPushButton" name="MS_CFG_SYNCIN">
           <property name="text">
            <string>Internal/TTL</string>
           </property>
@@ -888,7 +888,7 @@
          </widget>
         </item>
         <item row="8" column="1">
-         <widget class="QComboBox" name="comboBox">
+         <widget class="QComboBox" name="MS_CFG_EXITSEL">
           <item>
            <property name="text">
             <string>Exit 1 Slit S2</string>
@@ -921,7 +921,7 @@
      <item>
       <widget class="QTabWidget" name="tabWidget">
        <property name="currentIndex">
-        <number>0</number>
+        <number>2</number>
        </property>
        <widget class="QWidget" name="tab_3">
         <attribute name="title">
@@ -1105,7 +1105,7 @@
           </widget>
          </item>
          <item row="2" column="1">
-          <widget class="QSpinBox" name="spinBox_3"/>
+          <widget class="QSpinBox" name="CCD1_CurrTemp"/>
          </item>
         </layout>
        </widget>
