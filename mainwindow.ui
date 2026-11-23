@@ -562,6 +562,7 @@
     </property>
     <addaction name="actionCalibration"/>
     <addaction name="actionDeviceSetup"/>
+    <addaction name="actionLog_window"/>
    </widget>
    <widget class="QMenu" name="menuWindow">
     <property name="title">
@@ -1293,6 +1294,11 @@
   <action name="actionExportPlot">
    <property name="text">
     <string>Export Plot…</string>
+   </property>
+  </action>
+  <action name="actionLog_window">
+   <property name="text">
+    <string>Log window</string>
    </property>
   </action>
  </widget>

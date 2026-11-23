@@ -26,6 +26,7 @@ public:
 
     bool setCurrWL(QString, int);
 
+    void showWindow();
     //ccd
     bool initCCD();
 

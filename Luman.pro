@@ -14,6 +14,7 @@ QMAKE_LFLAGS += -m32
 SOURCES += \
     ccd_hs101.cpp \
     devctrl.cpp \
+    logwindow.cpp \
     main.cpp \
     mainwindow.cpp \
     qcustomplot.cpp \
@@ -22,12 +23,13 @@ SOURCES += \
 HEADERS += \
     ccd_hs101.h \
     devctrl.h \
+    logwindow.h \
     mainwindow.h \
     qcustomplot.h \
     spectraldevices.h
 
 FORMS += \
-    TestoWindow.ui \
+    logwindow.ui \
     mainwindow.ui
 
 #TRANSLATIONS += \

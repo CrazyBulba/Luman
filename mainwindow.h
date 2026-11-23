@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <spectraldevices.h>
 #include "QVariantMap"
+#include "logwindow.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -27,9 +28,9 @@ private slots:
 
 private:
 
-    void parseToGUI(const QVariantMap& dm160, const QVariantMap& ms7504, const QVariantMap& ccd);
-
     SpectralDevices* deviceManager;
+
+    void appendLog(QString str);
 
     void cmdSend();
     void dispatchCMD(QString);
@@ -44,9 +45,14 @@ private:
     void connectWidget(QWidget* w);
 
 
+private slots:
+    void showLogWindow();
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
 
 private:
     Ui::MainWindow *ui;
+    LogWindow *m_logWindow = nullptr;
 };
 #endif // MAINWINDOW_H

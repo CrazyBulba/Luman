@@ -128,6 +128,16 @@ bool SpectralDevices::setCurrWL(QString deviceName, int wl)
     return 0;
 }
 
+void SpectralDevices::showWindow()
+{
+    if (dm160)
+    {
+        dm160->ShowDeviceWindowEx(0);
+    }
+    else
+        return;
+}
+
 bool SpectralDevices::initCCD()
 {
     bool status = false;

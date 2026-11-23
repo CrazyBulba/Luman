@@ -3,6 +3,9 @@
 #include "QDebug"
 #include "spectraldevices.h"
 #include "QList"
+#include "logwindow.h"
+
+#define log(msg) appendLog(QString(msg))
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -14,7 +17,11 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
 
     connect(ui->button_InitLoad, &QPushButton::pressed,this,&MainWindow::loadAll);
-    connect(deviceManager,&SpectralDevices::readAllDone, this,  &MainWindow::parseToGUI);
+
+
+    connect(ui->actionLog_window,&QAction::triggered,this, &MainWindow::showLogWindow);
+
+
 
     parseWidgetSignals();
 }
@@ -135,6 +142,9 @@ void MainWindow::collectData_CCD1(QWidget* w)
 
 MainWindow::~MainWindow()
 {
+    qDebug() << "destructor!";
+    delete m_logWindow;
+
     delete ui;
 }
 
@@ -155,10 +165,10 @@ void MainWindow::dispatchCMD(QString line)
 {
     if (line.isEmpty())
         return;
-
+    log(" >> ");
+    log(line);
     QStringList parts = line.split(' ', Qt::SkipEmptyParts);
     QString cmd = line;
-
         if (cmd.contains("init"))
         {
             bool status = false;
@@ -167,13 +177,15 @@ void MainWindow::dispatchCMD(QString line)
             {
                 HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
                 status = deviceManager->load("DM160", "COM0", hwndDM160);
+
             }
             else if (cmd.contains("MS7504"))
             {
                 HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
                 status = deviceManager->load("MS7504", "COM0", hwndMS7504);
             }
-            qDebug() << "Command Init. Res - " << status;
+            log(QString("\n init: ") + (status ? "true" : "false"));
+
         }
         else if (cmd.contains("initccd"))
         {
@@ -194,6 +206,10 @@ void MainWindow::dispatchCMD(QString line)
         else if (cmd.contains("infoms7504"))
         {
             deviceManager->setCurrWL("ms7504",1);
+        }
+        else if (cmd.contains("show"))
+        {
+            deviceManager->showWindow();
         }
         else
         {
@@ -226,8 +242,27 @@ void MainWindow::on_startButton_clicked()
 
 }
 
-void MainWindow::parseToGUI(const QVariantMap &dm160, const QVariantMap &ms7504, const QVariantMap &ccd)
+void MainWindow::appendLog(QString str)
 {
+    m_logWindow->appendStr(str);
+}
+
+void MainWindow::showLogWindow()
+{
+
+        if (!m_logWindow)
+            m_logWindow = new LogWindow(nullptr);   // важно: nullptr
+
+        m_logWindow->show();
+        m_logWindow->raise();
+        m_logWindow->activateWindow();
 
 }
 
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    delete m_logWindow;          // принудительно уничтожаем лог
+    m_logWindow = nullptr;
+
+    event->accept();             // разрешаем закрытие главного окна
+}
