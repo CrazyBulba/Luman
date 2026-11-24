@@ -13,6 +13,8 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     deviceManager = new SpectralDevices;
+
+    connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
 
@@ -22,6 +24,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->actionLog_window,&QAction::triggered,this, &MainWindow::showLogWindow);
 
 
+    m_logWindow = new LogWindow;
 
     parseWidgetSignals();
 }
@@ -169,25 +172,25 @@ void MainWindow::dispatchCMD(QString line)
     log(line);
     QStringList parts = line.split(' ', Qt::SkipEmptyParts);
     QString cmd = line;
-        if (cmd.contains("init"))
-        {
-            bool status = false;
+//        if (cmd.contains("init "))
+//        {
+//            bool status = false;
 
-            if (cmd.contains("DM160"))
-            {
-                HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
-                status = deviceManager->load("DM160", "COM0", hwndDM160);
+//            if (cmd.contains("DM160"))
+//            {
+//                HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
+//                status = deviceManager->load("DM160", "COM0", hwndDM160);
 
-            }
-            else if (cmd.contains("MS7504"))
-            {
-                HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
-                status = deviceManager->load("MS7504", "COM0", hwndMS7504);
-            }
-            log(QString("\n init: ") + (status ? "true" : "false"));
+//            }
+//            else if (cmd.contains("MS7504"))
+//            {
+//                HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
+//                status = deviceManager->load("MS7504", "COM0", hwndMS7504);
+//            }
+//            log(QString("\n init: ") + (status ? "true" : "false"));
 
-        }
-        else if (cmd.contains("initccd"))
+//        }
+         if (cmd.contains("initccd"))
         {
             qDebug() << "Start Camera Init: ";
             bool status = false;
@@ -211,6 +214,10 @@ void MainWindow::dispatchCMD(QString line)
         {
             deviceManager->showWindow();
         }
+        else if (cmd.contains("ccdframe"))
+         {
+             deviceManager->readFrame();
+         }
         else
         {
             qDebug() <<"Unknown command. Try: init or initccd of else";
@@ -242,16 +249,13 @@ void MainWindow::on_startButton_clicked()
 
 }
 
-void MainWindow::appendLog(QString str)
+void MainWindow::appendLog(const QString &str)
 {
     m_logWindow->appendStr(str);
 }
 
 void MainWindow::showLogWindow()
 {
-
-        if (!m_logWindow)
-            m_logWindow = new LogWindow(nullptr);   // важно: nullptr
 
         m_logWindow->show();
         m_logWindow->raise();

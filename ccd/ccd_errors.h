@@ -1,0 +1,265 @@
+#ifndef CCD_ERRORS_H
+#define CCD_ERRORS_H
+
+// Converted from PSI_CCD_Errors_h.pas
+
+constexpr int PSI_CCD_ERROR_NONE           = 0;
+
+// Error codes
+constexpr int PSI_ERROR_INVALID_INDEX                       = -501;
+constexpr int PSI_ERROR_INVALID_POINTER                     = -502;
+constexpr int PSI_ERROR_INVALID_MOMORY_BLOCK                = -503;
+constexpr int PSI_ERROR_SET_PRIORITY                        = -504;
+constexpr int PSI_ERROR_NO_MEMORY                           = -505;
+constexpr int PSI_ERROR_ERROR_OPEN_LOG_FILE                 = -506;
+constexpr int PSI_ERROR_UNDEFINED_PROCEDURE                 = -507;
+constexpr int PSI_ERROR_INVALID_VALUE                       = -508;
+constexpr int PSI_ERROR_DIVISION_BY_ZERO                    = -509;
+constexpr int PSI_ERROR_OPERATION_NOT_SUPPORTED             = -510;
+constexpr int PSI_ERROR_COMPARE_ARG1                        = -511;
+constexpr int PSI_ERROR_COMPARE_ARG2                        = -512;
+
+constexpr int PSI_ERROR_NET_LIBRARY_NOT_LOADED              = -601;
+constexpr int PSI_ERROR_NET_SOCKET_OPEN_FAILED              = -602;
+constexpr int PSI_ERROR_NET_INVALID_SERVER_NAME             = -603;
+constexpr int PSI_ERROR_NET_CONNECTION_FAILED               = -604;
+constexpr int PSI_ERROR_NET_SEND_DATA_FAILED                = -605;
+constexpr int PSI_ERROR_NET_NOT_SEND_ALL_DATA               = -606;
+constexpr int PSI_ERROR_NET_RECIVE_DATA_FAILED              = -607;
+constexpr int PSI_ERROR_NET_CLOSE_SOCKET_FAILED             = -608;
+constexpr int PSI_ERROR_NET_WSA_CLEANUP_FAILED              = -609;
+constexpr int PSI_ERROR_NET_READ_TIMEOUT                    = -610;
+constexpr int PSI_ERROR_NET_SELECT_READ_SOCKET_ERROR        = -611;
+constexpr int PSI_ERROR_NET_WRITE_TIMEOUT                   = -612;
+constexpr int PSI_ERROR_NET_SOCKET_NOT_READY_FOR_READ       = -613;
+constexpr int PSI_ERROR_NET_SOCKET_NOT_READY_FOR_WRITE      = -614;
+constexpr int PSI_ERROR_NET_SELECT_WRITE_SOCKET_ERROR       = -615;
+constexpr int PSI_ERROR_NET_CONNECTION_TERMINATED           = -616;
+constexpr int PSI_ERROR_NET_CONNECTION_TIMEOUT              = -617;
+
+constexpr int PSI_ERROR_CCD_INVALID_STRIPE_MODE             = -701;
+constexpr int PSI_ERROR_CCD_UNKNOWN_STRIPE_MODE             = -702;
+constexpr int PSI_ERROR_CCD_INVALID_PIXEL_COMMAND           = -703;
+constexpr int PSI_ERROR_CCD_PIXEL_COMMAND_ALREADY_SET       = -704;
+constexpr int PSI_ERROR_CCD_INVALID_REGION                  = -705;
+constexpr int PSI_ERROR_CCD_UNKNOWN_REGION_MODE             = -706;
+constexpr int PSI_ERROR_CCD_INVALID_REGION_ARRAY            = -707;
+constexpr int PSI_ERROR_CCD_SIGNAL_UNDEFINED                = -708;
+constexpr int PSI_ERROR_CCD_INVALID_STRIPE_FOR_SIGNALS      = -709;
+constexpr int PSI_ERROR_CCD_INVALID_ADC_MODE                = -710;
+constexpr int PSI_ERROR_CCD_NO_CONNECTION                   = -711;
+constexpr int PSI_ERROR_CCD_UNKNOWN_COMMAND                 = -712;
+constexpr int PSI_ERROR_CCD_INVALID_RECIVE_DATA_SIZE        = -713;
+constexpr int PSI_ERROR_CCD_INVALID_PACKET                  = -714;
+constexpr int PSI_ERROR_CCD_NOT_WAITING_PACKET_TYPE         = -715;
+constexpr int PSI_ERROR_CCD_NOT_WAITING_COMMAND             = -716;
+constexpr int PSI_ERROR_CCD_INVALID_REGION_NUMBER           = -717;
+constexpr int PSI_ERROR_CCD_INVALID_SYNCH_TYPE              = -718;
+constexpr int PSI_ERROR_CCD_EXECUTING_AFTER_READ            = -719;
+constexpr int PSI_ERROR_CCD_RUN_PROGRAM_ERROR               = -720;
+constexpr int PSI_ERROR_CCD_EXT_SIGNAL_INVALID              = -721;
+constexpr int PSI_ERROR_CCD_STARTRD_SIGNAL_INVALID          = -722;
+constexpr int PSI_ERROR_CCD_ERRD_SIGNAL_INVALID             = -723;
+constexpr int PSI_ERROR_CCD_REG_NOT_EXISTS1                 = -724;
+constexpr int PSI_ERROR_CCD_REG_NOT_EXISTS2                 = -725;
+constexpr int PSI_ERROR_CCD_REG_NOT_EXISTS3                 = -726;
+constexpr int PSI_ERROR_CCD_REG_NOT_EXISTS4                 = -727;
+constexpr int PSI_ERROR_CCD_REG_NOT_EXISTS5                 = -728;
+constexpr int PSI_ERROR_CCD_REG_NOT_EXISTS6                 = -729;
+constexpr int PSI_ERROR_CCD_GENERATOR_ERROR                 = -730;
+constexpr int PSI_ERROR_CCD_INVALID_DELAYS                  = -731;
+constexpr int PSI_ERROR_CCD_COUNTER_LOAD                    = -732;
+constexpr int PSI_ERROR_CCD_UNDEFINED_PROCEDURE             = -733;
+constexpr int PSI_ERROR_CCD_CHECK_COUNTER1                  = -734;
+constexpr int PSI_ERROR_CCD_CHECK_COUNTER2                  = -735;
+constexpr int PSI_ERROR_CCD_CHECK_COUNTER3                  = -736;
+constexpr int PSI_ERROR_CCD_CHECK_COUNTER4                  = -737;
+constexpr int PSI_ERROR_CCD_INVALID_PROG_BLOCK              = -738;
+constexpr int PSI_ERROR_CCD_ENDLINE_SIGNAL_INVALID          = -739;
+constexpr int PSI_ERROR_CCD_TEST_MEMORY                     = -740;
+constexpr int PSI_ERROR_CCD_RAM_NOT_EXISTS                  = -741;
+constexpr int PSI_ERROR_CCD_JUMPER_INVALID                  = -742;
+constexpr int PSI_ERROR_CCD_BLOCK_ALLOCATE_IN_BANK          = -743;
+constexpr int PSI_ERROR_CCD_LOAD_BLOCK                      = -744;
+constexpr int PSI_ERROR_CCD_COMPARATOR_SIGNAL_INVALID       = -745;
+constexpr int PSI_ERROR_CCD_INVALID_IMAGE_BUF               = -746;
+constexpr int PSI_ERROR_CCD_INVALID_IMAGE_LINE_BUF          = -747;
+constexpr int PSI_ERROR_CCD_INVALID_STRIPE_POINTER          = -748;
+constexpr int PSI_ERROR_CCD_INVALID_SCAN_BYTES_COUNT        = -749;
+constexpr int PSI_ERROR_CCD_CREATEING_PROCESS               = -750;
+constexpr int PSI_ERROR_CCD_INVALID_SCAN_PROCESS            = -751;
+constexpr int PSI_ERROR_CCD_INVALID_SCAN_EVENT              = -752;
+constexpr int PSI_ERROR_CCD_INVALID_SCAN_RESULT             = -753;
+constexpr int PSI_ERROR_CCD_DESTROY_PROCESS                 = -754;
+constexpr int PSI_ERROR_CCD_IMPOSSIBLE_SET_SCAN_SPEED       = -755;
+constexpr int PSI_ERROR_CCD_INVALID_SYNCHOUT_MODE           = -756;
+constexpr int PSI_ERROR_CCD_SO_MATCH_IMAGES                 = -757;
+constexpr int PSI_ERROR_CCD_INVALID_CLEAR_PROG_BLOCK        = -758;
+
+constexpr int PSI_ERROR_COM_PORT_CONFIG                     = -801;
+constexpr int PSI_ERROR_COM_TIMEOUT_CONFIG                  = -802;
+constexpr int PSI_ERROR_COM_CLOSE                           = -803;
+constexpr int PSI_ERROR_COM_WRITE_BYTE                      = -804;
+constexpr int PSI_ERROR_COM_READ_BYTE                       = -805;
+constexpr int PSI_ERROR_COM_NOT_OPENED                      = -806;
+constexpr int PSI_ERROR_COM_READ_TIMEOUT                    = -807;
+
+constexpr int PSI_ERROR_THERM_BAD_ANSWER                    = -901;
+constexpr int PSI_ERROR_THERM_COM_ERROR                     = -902;
+constexpr int PSI_ERROR_THERM_INVALID_DATA                  = -903;
+constexpr int PSI_ERROR_THERM_INVALID_COMMAND               = -904;
+constexpr int PSI_ERROR_THERM_INVALID_ADDRESS               = -905;
+constexpr int PSI_ERROR_THERM_WRITE_TO_MEMORY               = -906;
+constexpr int PSI_ERROR_THERM_RADIATOR_OVERHEATING          = -907;
+constexpr int PSI_ERROR_THERM_CAMERA_OVERHEATING            = -908;
+constexpr int PSI_ERROR_THERM_CANNOT_SET_TEMP               = -909;
+constexpr int PSI_ERROR_THERM_SUPERCOOLING                  = -910;
+constexpr int PSI_ERROR_THERM_UNKNOWN                       = -911;
+constexpr int PSI_ERROR_THERM_DIV_BY_ZERO                   = -912;
+constexpr int PSI_ERROR_THERM_INVALID_TEMP                  = -913;
+constexpr int PSI_THERMAL_PROC_ERR_CHECK                    = -914;
+constexpr int PSI_THERMAL_COOLER_ERR_CHECK                  = -915;
+constexpr int PSI_THERMAL_COOLING_ERR_CHECK                 = -916;
+
+constexpr int PSI_ERROR_STEPMOTOR_INVALID_STEP_POS              = -1101;
+constexpr int PSI_ERROR_STEPMOTOR_MOVE_BEHIND_LEFT_LIMIT        = -1102;
+constexpr int PSI_ERROR_STEPMOTOR_CURPOS_BEHIND_LEFT_LIMIT      = -1103;
+constexpr int PSI_ERROR_STEPMOTOR_MOVE_BEHIND_RIGHT_LIMIT       = -1104;
+constexpr int PSI_ERROR_STEPMOTOR_CURPOS_BEHIND_RIGHT_LIMIT     = -1105;
+constexpr int PSI_ERROR_STEPMOTOR_MOVE_BEHIND_WRONG_LEFT_LIMIT  = -1106;
+constexpr int PSI_ERROR_STEPMOTOR_MOVE_BEHIND_WRONG_RIGHT_LIMIT = -1107;
+constexpr int PSI_ERROR_STEPMOTOR_INVALID_STEP_DIVIDER_VALUE    = -1109;
+
+constexpr int PSI_ERROR_SF_MOTOR_RESET_SENSOR1_ERROR        = -1201;
+constexpr int PSI_ERROR_SF_MOTOR_RESET_MOTOR1_NOT_FIND_POS  = -1202;
+constexpr int PSI_ERROR_SF_MOTOR_CHECK_SENSOR_D21           = -1203;
+constexpr int PSI_ERROR_SF_MOTOR_CHECK_SENSOR_D22           = -1204;
+constexpr int PSI_ERROR_SF_MOTOR_BOTH_SENSORS_ON            = -1205;
+constexpr int PSI_ERROR_SF_MOTOR_IMPOSSIBLE_GOTO_D21        = -1206;
+constexpr int PSI_ERROR_SF_MOTOR_CHECK_SENSOR_D2            = -1207;
+constexpr int PSI_ERROR_SF_MOTOR_IMPOSSIBLE_GOTO_D2         = -1208;
+constexpr int PSI_ERROR_SF_MOTOR_CHECK_SENSOR_D3            = -1209;
+constexpr int PSI_ERROR_SF_MOTOR_IMPOSSIBLE_GOTO_D3         = -1210;
+constexpr int PSI_ERROR_SF_MOTOR_CHECK_SENSOR_D4            = -1211;
+constexpr int PSI_ERROR_SF_MOTOR_IMPOSSIBLE_GOTO_D4         = -1212;
+constexpr int PSI_ERROR_SF_MOTOR_CHECK_SENSOR_D5            = -1213;
+constexpr int PSI_ERROR_SF_MOTOR_IMPOSSIBLE_GOTO_D5         = -1214;
+
+constexpr int PSI_ERROR_DRIVERS_INVALID_MOTOR               = -1301;
+constexpr int PSI_ERROR_DRIVERS_INVALID_INT_UNIT_VALUE      = -1302;
+constexpr int PSI_ERROR_DRIVERS_INVALID_FLOAT_UNIT_VALUE    = -1303;
+constexpr int PSI_ERROR_DRIVERS_INVALID_POS_INDEX_VALUE     = -1304;
+constexpr int PSI_ERROR_DRIVERS_UNKNOWN_POS_INDEX_VALUE     = -1305;
+constexpr int PSI_ERROR_DRIVERS_INVALID_LAMP_POWER          = -1306;
+
+constexpr int PSI_ERROR_DRIVERS_INVALID_MEASURING_CHANEL    = -1501;
+constexpr int PSI_ERROR_DRIVERS_INVALID_STRONG_CHANEL       = -1502;
+constexpr int PSI_ERROR_DRIVERS_INTEGRATION_TIME_OVERFLOW   = -1503;
+constexpr int PSI_ERROR_DRIVERS_WAITING_TIME_OUT            = -1504;
+constexpr int PSI_ERROR_DRIVERS_INVALID_APLIFIER            = -1505;
+
+constexpr int PSI_ERROR_CONTROL_WAITING_TIMEOUT             = -1601;
+constexpr int PSI_ERROR_CONTROL_PIPE_WRITE_ERROR            = -1602;
+constexpr int PSI_ERROR_CONTROL_PIPE_WRITE_NOT_ALL_DATA     = -1603;
+constexpr int PSI_ERROR_CONTROL_PIPE_READ_ERROR             = -1604;
+constexpr int PSI_ERROR_CONTROL_PIPE_WRITE_TIMEOUT          = -1605;
+constexpr int PSI_ERROR_CONTROL_PIPE_READ_TIMEOUT           = -1606;
+constexpr int PSI_ERROR_CONTROL_SELECT_WRITE                = -1607;
+constexpr int PSI_ERROR_CONTROL_SELECT_READ                 = -1608;
+constexpr int PSI_ERROR_CONTROL_INVALID_PIPE_MANAGER        = -1609;
+constexpr int PSI_ERROR_CONTROL_PIPE_READ_INVALID_DATA_SIZE = -1610;
+constexpr int PSI_ERROR_CONTROL_PIPE_INVALID_DESCRIPTOR     = -1611;
+constexpr int PSI_ERROR_CONTROL_INVALID_PIPE_LIST           = -1612;
+constexpr int PSI_ERROR_CONTROL_UNKNOWN_COMMAND             = -1613;
+constexpr int PSI_ERROR_CONTROL_INVALID_RECEIVE_DATA_SIZE   = -1614;
+constexpr int PSI_ERROR_CONTROL_INVALID_PACKET              = -1615;
+constexpr int PSI_ERROR_CONTROL_NOT_WAITING_PACKET_TYPE     = -1616;
+constexpr int PSI_ERROR_CONTROL_INVALID_COMMAND             = -1617;
+constexpr int PSI_ERROR_CONTROL_NOT_CONNECTED               = -1618;
+
+constexpr int PSI_ERROR_SF_CORE_DEVICE_DETERIUM_CALIBRATION             = -1701;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_ACTIVE_LAMP              = -1702;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_WORK_LAMP_MODE           = -1703;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_WAVE_FOR_ONE_LAMP_MODE   = -1704;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_WAVE_FOR_TWO_LAMP_MODE   = -1705;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_USER_DIDNOT_INSERT_OBJECT        = -1706;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_ARRAYS                   = -1707;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_WL_NOT_DEFINED                   = -1708;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_SPECRAL_RANGE_BUF        = -1709;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_SPECRAL_RANGE            = -1710;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_SPECRAL_RANGE_PTR        = -1711;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_POINT_COUNT              = -1712;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_WL_NOT_FOUND                     = -1713;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_CROSSING_SPECTRAL_RANGE          = -1714;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_HOLOGEN_LAMP_NOT_SWITCH_ON       = -1715;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_WAVE_LENGTH              = -1716;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_NO_LIGHT_INSIDE                  = -1717;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_DETERIUM_LAMP_NOT_SWITCH_ON      = -1718;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_FOLTER_POS               = -1719;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_LAMP_INDEX               = -1720;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_IN_LIGHT_SOURCE_MODE             = -1721;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_INVALID_SPEED_VALUE              = -1722;
+constexpr int PSI_ERROR_SF_CORE_DEVICE_IMPOSSIBLE_SET_AMPL              = -1723;
+
+constexpr int PSI_ERROR_NANO_PMT_INVALID_ADDRESS         = -1801;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_MASTERSET       = -1802;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_CABLE           = -1803;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_TEST_20MHZ      = -1804;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_TEST_12P        = -1805;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_TEST_12N        = -1806;
+constexpr int PSI_ERROR_NANO_PMT_TEST_REGISTER           = -1807;
+constexpr int PSI_ERROR_NANO_PMT_TEST_SCAN_SIG           = -1808;
+constexpr int PSI_ERROR_NANO_PMT_OVERFLOW                = -1809;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_CHANNEL_INDEX   = -1810;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_REQ_DATA        = -1811;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_REQ_DATA_START  = -1812;
+constexpr int PSI_ERROR_NANO_PMT_NO_ERROR                = -1813;
+constexpr int PSI_ERROR_NANO_PMT_INVALID_DATA_SIZE       = -1814;
+
+constexpr int PSI_ERROR_PMT_INVALID_VOLTAGE_VALUE           = -1901;
+constexpr int PSI_ERROR_PMT_INVALID_GAIN_VALUE              = -1902;
+constexpr int PSI_ERROR_PMT_INVALID_PREVDELAY_VALUE         = -1903;
+constexpr int PSI_ERROR_PMT_INVALID_IMPULSE_QUANTITY_VALUE  = -1904;
+constexpr int PSI_ERROR_PMT_INVALID_IMPULSE_PERIOD_VALUE    = -1905;
+constexpr int PSI_ERROR_PMT_INVALID_IMPULSE_WIDTH_VALUE     = -1906;
+constexpr int PSI_ERROR_PMT_INVALID_POST_DELAY_VALUE        = -1907;
+constexpr int PSI_ERROR_PMT_INVALID_ROW_COUNT_VALUE         = -1908;
+constexpr int PSI_ERROR_PMT_INVALID_IMAGE_COUNT_VALUE       = -1909;
+constexpr int PSI_ERROR_PMT_INVALID_TRIGGER_MODE_VALUE      = -1910;
+constexpr int PSI_ERROR_PMT_INVALID_MATH_DIGIT_VALUE        = -1911;
+
+constexpr int PSI_ERROR_INIT                                 = -3000;
+constexpr int PSI_ERROR_NO_TEST                              = -3001;
+constexpr int PSI_ERROR_TEST_REG_FPGA                        = -3002;
+constexpr int PSI_ERROR_TEST_SDRAM_FPGA                      = -3003;
+constexpr int PSI_ERROR_BAD_CFG                              = -3004;
+
+constexpr int PSI_ERROR_PRM                                  = -3100;
+constexpr int PSI_ERROR_PRM_BAD_FRAME_SIZE                   = -3101;
+constexpr int PSI_ERROR_PRM_BAD_NUM_REGIONS                  = -3102;
+constexpr int PSI_ERROR_PRM_BAD_FRAME_TO_SCAN                = -3103;
+constexpr int PSI_ERROR_PRM_BAD_CHECK_NUM_REGIONS            = -3104;
+constexpr int PSI_ERROR_PRM_BAD_NUM_FANS                     = -3105;
+constexpr int PSI_ERROR_PRM_BAD_NUM_FAN_ACTION               = -3106;
+constexpr int PSI_ERROR_PRM_BAD_STANDART_MODE_CCD            = -3107;
+constexpr int PSI_ERROR_PRM_BAD_ADVANCED_MODE_CCD            = -3108;
+constexpr int PSI_ERROR_PRM_BAD_MODE_SYNCH_CCD               = -3109;
+constexpr int PSI_ERROR_PRM_BAD_SPEED_CCD                    = -3110;
+constexpr int PSI_ERROR_PRM_BAD_NBIT_DATA_CCD                = -3111;
+constexpr int PSI_ERROR_PRM_BAD_SCAN_MODE                    = -3112;
+constexpr int PSI_ERROR_PRM_OVERLAP_REGIONS                  = -3113;
+constexpr int PSI_ERROR_PRM_COORD_REGION                     = -3114;
+constexpr int PSI_ERROR_PRM_BIN_REGION                       = -3115;
+constexpr int PSI_ERROR_BAD_DIRACTION_MOTOR                  = -3116;
+constexpr int PSI_ERROR_BAD_AMOUNT_MOTOR                     = -3117;
+constexpr int PSI_ERROR_CONFIGURATION_ADCCCD_WAS             = -3118;
+constexpr int PSI_ERROR_PRM_BAD_COORD                        = -3119;
+constexpr int PSI_ERROR_PRM_BAD_SCAN_VALID                   = -3120;
+
+constexpr int PSI_ERROR_FPGA_ERROR                          = -3200;
+
+constexpr int PSI_ERROR_SYSTEM                              = -3300;
+constexpr int PSI_ERROR_SYSTEM_FUNCTION_BUSY                = -3301;
+constexpr int PSI_ERROR_NO_TERMOSENSOR                      = -3302;
+
+#endif // CCD_ERRORS_H

@@ -18,9 +18,9 @@ LogWindow::~LogWindow()
     delete ui;
 }
 
-void LogWindow::appendStr(QString str)
+void LogWindow::appendStr(const QString &str)
 {
-
+    QString a = str;
   ui->plainTextEdit->moveCursor(QTextCursor::End);
   ui->plainTextEdit->insertPlainText(str);
 

@@ -16,7 +16,7 @@ public:
     explicit LogWindow(QWidget *parent = nullptr);
     ~LogWindow();
 
-    void appendStr(QString str);
+    void appendStr(const QString &str);
 
 
 protected:

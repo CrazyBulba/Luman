@@ -8,9 +8,12 @@
 #include <QString>
 #include <QLibrary>
 
-class DevCtrl
+class DevCtrl : public QObject
 {
+    Q_OBJECT
 public:
+
+
 
     ~DevCtrl();
 
@@ -316,6 +319,9 @@ public:
          */
 
     };
+
+signals:
+    void logStr(const QString &str);
 
 private:
     QLibrary m_lib;

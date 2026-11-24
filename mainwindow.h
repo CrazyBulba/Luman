@@ -30,7 +30,7 @@ private:
 
     SpectralDevices* deviceManager;
 
-    void appendLog(QString str);
+    void appendLog(const QString &str);
 
     void cmdSend();
     void dispatchCMD(QString);

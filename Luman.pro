@@ -12,8 +12,8 @@ QMAKE_LFLAGS += -m32
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
-    ccd_hs101.cpp \
-    devctrl.cpp \
+    ccd/ccd_hs101.cpp \
+    devctrl/devctrl.cpp \
     logwindow.cpp \
     main.cpp \
     mainwindow.cpp \
@@ -21,8 +21,11 @@ SOURCES += \
     spectraldevices.cpp
 
 HEADERS += \
-    ccd_hs101.h \
-    devctrl.h \
+    ccd/ccd_constants.h \
+    ccd/ccd_errors.h \
+    ccd/ccd_hs101.h \
+    ccd/ccd_structures.h \
+    devctrl/devctrl.h \
     logwindow.h \
     mainwindow.h \
     qcustomplot.h \

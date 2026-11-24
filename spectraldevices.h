@@ -1,8 +1,8 @@
 #ifndef SPECTRALDEVICES_H
 #define SPECTRALDEVICES_H
 
-#include "devctrl.h"
-#include "ccd_hs101.h"
+#include "devctrl/devctrl.h"
+#include "ccd/ccd_hs101.h"
 #include <QObject>
 #include <QLibrary>
 #include <QString>
@@ -23,7 +23,7 @@ public:
     //READ
     bool loadAll(HWND hwnd);
     bool readAll();
-
+    void readFrame();
     bool setCurrWL(QString, int);
 
     void showWindow();
@@ -31,8 +31,10 @@ public:
     bool initCCD();
 
 
+
 signals:
     void readAllDone(const QVariantMap& dm160_settings, const QVariantMap& ms7504_settings, const QVariantMap& hs101_settings);
+    void writeToLog(const QString &str);
 
     //
 

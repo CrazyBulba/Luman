@@ -1,5 +1,5 @@
 #include "spectraldevices.h"
-#include "ccd_hs101.h"
+#include "ccd/ccd_hs101.h"
 #include <QElapsedTimer>
 #include <QThread>
 #include <QDebug>
@@ -9,12 +9,14 @@ SpectralDevices::SpectralDevices(QObject *parent)
     : QObject(parent)
 {
 dm160 = new DevCtrl;
+connect(dm160, &DevCtrl::logStr, this,&SpectralDevices::writeToLog);
 ms7504 = new DevCtrl;
+connect(ms7504, &DevCtrl::logStr, this,&SpectralDevices::writeToLog);
 }
 
 SpectralDevices::~SpectralDevices()
 {
-
+    freeAllDevices();
 }
 
 bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
@@ -40,14 +42,10 @@ bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
 
 bool SpectralDevices::freeAllDevices()
 {
-if(dm160)
-    dm160  = nullptr;
-if(ms7504)
-    ms7504 = nullptr;
-if(hs101)
-    hs101 = nullptr;
-
-return true;
+    delete dm160;   dm160  = nullptr;
+    delete ms7504;  ms7504 = nullptr;
+    delete hs101;   hs101  = nullptr;
+    return true;
 }
 
 bool SpectralDevices::loadAll(HWND hwnd)
@@ -59,6 +57,11 @@ bool SpectralDevices::readAll()
 {
     emit readAllDone(dm160_settings, ms7504_settings, hs101_settings);
     return 0;
+}
+
+void SpectralDevices::readFrame()
+{
+    hs101->readFrame();
 }
 
 bool SpectralDevices::setCurrWL(QString deviceName, int wl)
@@ -143,6 +146,7 @@ bool SpectralDevices::initCCD()
     bool status = false;
     hs101 = new CCD_HS101;
     hs101->loadDll();
+    connect(hs101, &CCD_HS101::logStr, this,&SpectralDevices::writeToLog);
 
     status = hs101->loadCamera();
     if (status)
