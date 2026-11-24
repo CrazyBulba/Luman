@@ -5,6 +5,7 @@
 #include <spectraldevices.h>
 #include "QVariantMap"
 #include "logwindow.h"
+#include "viewer/SpectrumView.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -52,6 +53,7 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
+    SpectrumView *spectrumView;
     Ui::MainWindow *ui;
     LogWindow *m_logWindow = nullptr;
 };

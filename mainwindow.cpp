@@ -27,6 +27,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_logWindow = new LogWindow;
 
     parseWidgetSignals();
+
+
+    //viewer
+    spectrumView = new SpectrumView(this);
+    ui->spectrViewer->addWidget(spectrumView);
+
 }
 
 void MainWindow::parseWidgetSignals()
@@ -217,6 +223,15 @@ void MainWindow::dispatchCMD(QString line)
         else if (cmd.contains("ccdframe"))
          {
              deviceManager->readFrame();
+
+
+             QVector<double> x(1024), y(1024);
+                 for (int i = 0; i < 1024; ++i) {
+                     x[i] = i + 1;                      // пиксели 1…1024
+                     y[i] = static_cast<double>(deviceManager->ccdBuffer[i]);
+                 }
+
+                 spectrumView->setLayer("Live", x, y);
          }
         else
         {

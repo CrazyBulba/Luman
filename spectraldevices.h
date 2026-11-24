@@ -5,6 +5,7 @@
 #include "ccd/ccd_hs101.h"
 #include <QObject>
 #include <QLibrary>
+#include "QVector"
 #include <QString>
 #include <windows.h>
 #include <cstdint>
@@ -29,6 +30,8 @@ public:
     void showWindow();
     //ccd
     bool initCCD();
+
+    uint16_t ccdBuffer [1024];
 
 
 
@@ -70,8 +73,9 @@ private:
 
     DevCtrl* dm160 = nullptr;
     DevCtrl* ms7504 = nullptr;
-
     CCD_HS101* hs101 = nullptr;
+
+
 
 
 };

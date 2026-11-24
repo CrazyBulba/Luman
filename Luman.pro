@@ -17,8 +17,9 @@ SOURCES += \
     logwindow.cpp \
     main.cpp \
     mainwindow.cpp \
-    qcustomplot.cpp \
-    spectraldevices.cpp
+    spectraldevices.cpp \
+    viewer/SpectrumView.cpp \
+    viewer/qcustomplot.cpp
 
 HEADERS += \
     ccd/ccd_constants.h \
@@ -28,8 +29,9 @@ HEADERS += \
     devctrl/devctrl.h \
     logwindow.h \
     mainwindow.h \
-    qcustomplot.h \
-    spectraldevices.h
+    spectraldevices.h \
+    viewer/SpectrumView.h \
+    viewer/qcustomplot.h
 
 FORMS += \
     logwindow.ui \

@@ -131,7 +131,7 @@ void CCD_HS101::unload()
         m_lib.unload();
 }
 
-bool CCD_HS101::readFrame()
+bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
 {
     long err = 0;
     bool status = false;
@@ -189,12 +189,19 @@ bool CCD_HS101::readFrame()
                 continue;
             }
 
+
             //Вывод в консоль:
-            for (uint16_t j = wordOffset; j<(wordOffset+(lFrameSize/2)); j++)
+            for (uint16_t j = wordOffset, i = 0; j<(wordOffset+(lFrameSize/2)); j++, i++)
             {
-                qDebug () << buffer[j];
+                if (i>1023)
+                {
+                    break;
+                }
+                ccdBuffer [i] = buffer [j];
+
             }
         }
+
 
 
         // vector сам освободит память

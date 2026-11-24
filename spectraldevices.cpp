@@ -61,7 +61,7 @@ bool SpectralDevices::readAll()
 
 void SpectralDevices::readFrame()
 {
-    hs101->readFrame();
+    hs101->readFrame(ccdBuffer);
 }
 
 bool SpectralDevices::setCurrWL(QString deviceName, int wl)

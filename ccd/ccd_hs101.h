@@ -5,6 +5,7 @@
 #include <QLibrary>
 #include <QString>
 #include <windows.h>
+#include "QVector"
 
 #include "ccd_constants.h"
 #include "ccd_errors.h"
@@ -23,7 +24,7 @@ public:
     bool loadCamera();
     void unload();
 
-    bool readFrame();
+    bool readFrame(uint16_t *ccdBuffer);
 
     // ===== Инициализация / устройство =====
     using InitFn                 = bool     (__stdcall *)(const char* ipAddress);
