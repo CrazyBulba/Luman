@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <spectraldevices.h>
 #include "QVariantMap"
+#include "devicestate.h"
 #include "logwindow.h"
 #include "viewer/SpectrumView.h"
 
@@ -29,7 +30,7 @@ private slots:
 
 private:
 
-    SpectralDevices* deviceManager;
+
 
     void appendLog(const QString &str);
 
@@ -53,8 +54,12 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
+    SpectralDevices* deviceManager;
     SpectrumView *spectrumView;
-    Ui::MainWindow *ui;
+    DeviceState *deviceState;
     LogWindow *m_logWindow = nullptr;
+
+    Ui::MainWindow *ui;
+
 };
 #endif // MAINWINDOW_H

@@ -14,6 +14,7 @@ QMAKE_LFLAGS += -m32
 SOURCES += \
     ccd/ccd_hs101.cpp \
     devctrl/devctrl.cpp \
+    devicestate.cpp \
     logwindow.cpp \
     main.cpp \
     mainwindow.cpp \
@@ -27,6 +28,7 @@ HEADERS += \
     ccd/ccd_hs101.h \
     ccd/ccd_structures.h \
     devctrl/devctrl.h \
+    devicestate.h \
     logwindow.h \
     mainwindow.h \
     spectraldevices.h \
@@ -46,3 +48,6 @@ FORMS += \
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
+
+DISTFILES += \
+    Resources/DesignText.txt

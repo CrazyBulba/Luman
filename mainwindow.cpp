@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "devicestate.h"
 #include "ui_mainwindow.h"
 #include "QDebug"
 #include "spectraldevices.h"
@@ -13,6 +14,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     deviceManager = new SpectralDevices;
+    deviceState = new DeviceState;
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
