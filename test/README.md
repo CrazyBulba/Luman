@@ -1,36 +1,31 @@
 # Mock-библиотеки для тестирования без железа
 
 ## MockDevCtrlDll
+Имитирует основные функции `Devctrl.dll`.
 
-Имитирует основные функции `Devctrl.dll` (InitDeviceEx2, SetWaveLength, SetTurret, затворы, фильтры, щели и т.д.).
-
-### Как использовать
-
-1. В `Luman.pro` раскомментируй строку:
-   ```
-   CONFIG += mock_devices
-   ```
-2. Пересобери проект.
-3. В коде загрузки DLL временно подменяй путь на мок (или собирай мок как отдельную DLL и клади рядом).
-
-### Сборка отдельной DLL (рекомендуется)
-
-Можно создать маленький `.pro` только для мока:
-
+Сборка:
 ```
-TEMPLATE = lib
-CONFIG += dll
-TARGET = MockDevctrl
-SOURCES += MockDevCtrlDll.cpp
-HEADERS += MockDevCtrlDll.h
+cd test
+qmake MockDevctrl.pro
+make
 ```
+Получишь `MockDevctrl.dll`. Подставляй её вместо настоящей `Devctrl_*.dll`.
 
-Получишь `MockDevctrl.dll`. Затем в `DevCtrl::loadDevice` подставляй её вместо настоящей.
+## MockPsiCcd
+Имитирует основные функции `psi_ccd2.dll`:
+- `psiccd2_Init` / `Init`
+- `psiccd2_OpenDevice`
+- `psiccd2_GetData` — возвращает фейковый кадр 1024 пикселя
+- Gain / Offset / Cooling
+- StartWaitMeasure, AbortScan и т.д.
 
-### Что умеет
-- Хранит состояние (длина волны, решётка, фильтр, затвор, щель, зеркало).
-- Пишет в qDebug всё, что вызывают.
-- `IsOperationFinished` / `GetDeviceError` работают.
-- Возвращает тип устройства 18 (DM160).
+Сборка:
+```
+qmake MockPsiCcd.pro
+make
+```
+Получишь `MockPsiCcd.dll`. Подставляй вместо `psi_ccd2.dll`.
 
-Подходит для проверки GUI и логики `setAll` без подключения приборов.
+## Общее
+Оба мока пишут в `qDebug` всё, что вызывают, и хранят состояние.
+Подходят для проверки GUI и логики без реальных приборов.
