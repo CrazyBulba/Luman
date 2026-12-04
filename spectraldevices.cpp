@@ -55,7 +55,6 @@ bool SpectralDevices::loadAll(HWND hwnd)
 
 bool SpectralDevices::readAll()
 {
-    emit readAllDone(dm160_settings, ms7504_settings, hs101_settings);
     return 0;
 }
 

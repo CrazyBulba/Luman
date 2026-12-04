@@ -9,22 +9,22 @@ DeviceState::DeviceState(QObject *parent)
 void DeviceState::initDefaults()
 {
     m_devices["DM160"] = {
-        {"CURRWL",  620.0},
-        {"Grating",    0},
-        {"Filter",     0},
-        {"FilterAuto", false},
-        {"Shutter1",   false}
+        {"WL",  620.0},
+        {"GR",    0},
+        {"FLTR",     0},
+        {"FLTRAUTO", false},
+        {"SHTR1",   false}
     };
 
     m_devices["MS7504"] = {
-        {"CURRWL",  500.0},
-        {"CURRGR",    0},
-        {"Filter",     0},
-        {"FilterAuto", false},
-        {"Shutter1",   false},
-        {"Shutter2",   false},
-        {"Slit1",      0.0},
-        {"Slit2",      0.0},
+        {"WL",  500.0},         // Wavelenght
+        {"GR",    0},           // Grating
+        {"FLTR",     0},          // Filter
+        {"FLTRAUTO", false},
+        {"SHTR1",   false},
+        {"SHTR2",   false},
+        {"SLT1",      0.0},
+        {"SLT2",      0.0},
         {"Mirror",     0}
     };
 
