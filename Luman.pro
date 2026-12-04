@@ -7,9 +7,8 @@ QMAKE_CFLAGS += -m32
 QMAKE_CXXFLAGS += -m32
 QMAKE_LFLAGS += -m32
 
-# You can make your code fail to compile if it uses deprecated APIs.
-# In order to do so, uncomment the following line.
-#DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
+# Для сборки мок-библиотеки раскомментируй строку ниже
+# CONFIG += mock_devices
 
 SOURCES += \
     ccd/ccd_hs101.cpp \
@@ -36,14 +35,16 @@ HEADERS += \
     viewer/SpectrumView.h \
     viewer/qcustomplot.h
 
+# Мок-библиотека (собирается отдельно или подключается при необходимости)
+mock_devices {
+    SOURCES += test/MockDevCtrlDll.cpp
+    HEADERS += test/MockDevCtrlDll.h
+    DEFINES += USE_MOCK_DEVICES
+}
+
 FORMS += \
     logwindow.ui \
     mainwindow.ui
-
-#TRANSLATIONS += \
-#    Luman_en_US.ts
-#CONFIG += lrelease
-#CONFIG += embed_translations
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
@@ -51,4 +52,6 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
 
 DISTFILES += \
-    Resources/DesignText.txt
+    Resources/DesignText.txt \
+    test/MockDevCtrlDll.h \
+    test/MockDevCtrlDll.cpp
