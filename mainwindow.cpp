@@ -17,6 +17,8 @@ MainWindow::MainWindow(QWidget *parent)
     deviceState = new DeviceState;
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
+    //connect(deviceState, &DeviceState::deviceChanged, deviceManager, &SpectralDevices::); // запись в прибор при изменении виджета
+
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
 
@@ -49,9 +51,13 @@ void MainWindow::parseWidgetSignals()
         if (name.isEmpty())
             continue;
 
-        if (name.startsWith("DM_") || name.startsWith("CCD1_") || name.startsWith("MS_"))
+        if (name.contains("_CFG"))
         {
             connectWidget(w);
+        }
+        if (name.contains("_ACTION") || name.contains("_SetAll"))
+        {
+                connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::setAll_clicked);
         }
     }
 }
@@ -101,54 +107,49 @@ void MainWindow::connectWidget(QWidget* w)
 }
 
 
-
 void MainWindow::onWidgetChanged(QWidget* w)
 {
-    if (!w)
+    if (!w || !deviceState)
         return;
 
     const QString name = w->objectName();
+    QString device;
+    QString key;
+//TODO: поиск первого (с начала строки) выхождения _ и удаление ненужного по индексу
+    if (name.startsWith("DM_")) {
+        device = "DM160";
+        key = name.mid(7);
+    }
+    else if (name.startsWith("MS_")) {
+        device = "MS7504";
+        key = name.mid(7);
+    }
+    else if (name.startsWith("CCD1_")) {
+        device = "CCD";
+        key = name.mid(9);
+    }
+    else
+        return;
 
-    if (name.startsWith("DM_"))
-    {
-        collectData_DM160(w);
-    }
-    else if (name.startsWith("CCD1_"))
-    {
-        collectData_CCD1(w);
-    }
-    else if (name.startsWith("MS_"))
-    {
-        collectData_MS7504(w);
-    }
+    QVariant value = widgetValue(w);
+    if (value.isValid())
+        deviceState->setValue(device, key, value);
 }
 
-void MainWindow::collectData_DM160(QWidget* w)
+// Вспомогательная функция — достаёт значение из любого виджета
+QVariant MainWindow::widgetValue(QWidget* w)
 {
-    QString objName = w->objectName();
-
-    if (objName.contains("_CurrentWL"))
-    {
-        //deviceManager.
-    }
-}
-void MainWindow::collectData_MS7504(QWidget* w)
-{
-    QString objName = w->objectName();
-
-    if (objName.contains("_CurrentWL"))
-    {
-        //deviceManager->
-    }
-}
-void MainWindow::collectData_CCD1(QWidget* w)
-{
-    QString objName = w->objectName();
-
-    if (objName.contains("_CurrentWL"))
-    {
-        //deviceManager->
-    }
+    if (auto* sp = qobject_cast<QDoubleSpinBox*>(w))
+        return sp->value();
+    if (auto* isp = qobject_cast<QSpinBox*>(w))
+        return isp->value();
+    if (auto* cb = qobject_cast<QComboBox*>(w))
+        return cb->currentIndex();
+    if (auto* chk = qobject_cast<QCheckBox*>(w))
+        return chk->isChecked();
+    if (auto* le = qobject_cast<QLineEdit*>(w))
+        return le->text();
+    return {};
 }
 
 MainWindow::~MainWindow()
@@ -180,24 +181,24 @@ void MainWindow::dispatchCMD(QString line)
     log(line);
     QStringList parts = line.split(' ', Qt::SkipEmptyParts);
     QString cmd = line;
-//        if (cmd.contains("init "))
-//        {
-//            bool status = false;
+        if (cmd.contains("init "))
+        {
+            bool status = false;
 
-//            if (cmd.contains("DM160"))
-//            {
-//                HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
-//                status = deviceManager->load("DM160", "COM0", hwndDM160);
+            if (cmd.contains("DM160"))
+            {
+                HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
+                status = deviceManager->load("DM160", "COM0", hwndDM160);
 
-//            }
-//            else if (cmd.contains("MS7504"))
-//            {
-//                HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
-//                status = deviceManager->load("MS7504", "COM0", hwndMS7504);
-//            }
-//            log(QString("\n init: ") + (status ? "true" : "false"));
+            }
+            else if (cmd.contains("MS7504"))
+            {
+                HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
+                status = deviceManager->load("MS7504", "COM0", hwndMS7504);
+            }
+            log(QString("\n init: ") + (status ? "true" : "false"));
 
-//        }
+        }
          if (cmd.contains("initccd"))
         {
             qDebug() << "Start Camera Init: ";
@@ -278,6 +279,30 @@ void MainWindow::showLogWindow()
         m_logWindow->raise();
         m_logWindow->activateWindow();
 
+}
+
+void MainWindow::setAll_clicked()
+{
+    // name = sendeName
+    auto* w = qobject_cast<QPushButton*>(sender());
+    QString name = w->objectName();
+    QString prefix = name.section('_', 0, 0);
+    QString deviceName;
+    if (prefix == "DM")
+    {
+        deviceName = "DM160";
+    }
+    else if (prefix == "MS")
+    {
+        deviceName = "MS7504";
+    }
+    else if (prefix == "CCD1")
+    {
+        deviceName = "HS101";
+    }
+
+     auto settings = deviceState->device(deviceName);
+     deviceManager->setAll(deviceName, settings);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

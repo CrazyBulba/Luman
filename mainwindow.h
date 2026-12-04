@@ -30,8 +30,6 @@ private slots:
 
 private:
 
-
-
     void appendLog(const QString &str);
 
     void cmdSend();
@@ -40,15 +38,14 @@ private:
     bool loadAll();
 
     void parseWidgetSignals();
-    void collectData_DM160(QWidget* w);
-    void collectData_MS7504(QWidget* w);
-    void collectData_CCD1(QWidget* w);
     void onWidgetChanged(QWidget* w);
     void connectWidget(QWidget* w);
+    QVariant widgetValue(QWidget* w);
 
 
 private slots:
     void showLogWindow();
+    void setAll_clicked();
 
 protected:
     void closeEvent(QCloseEvent *event) override;

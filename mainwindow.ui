@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>823</width>
-    <height>1242</height>
+    <height>1166</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -467,7 +467,7 @@
          </widget>
         </item>
         <item row="5" column="0" colspan="2">
-         <widget class="QPushButton" name="DM_CFG_SHUT1">
+         <widget class="QPushButton" name="DM_CFG_SH1">
           <property name="text">
            <string>Shutter S1 is Open/Close</string>
           </property>
@@ -488,7 +488,7 @@
          </widget>
         </item>
         <item row="3" column="1">
-         <widget class="QComboBox" name="DM_CFG_FILTRSEL">
+         <widget class="QComboBox" name="DM_CFG_CURRFILTR">
           <item>
            <property name="text">
             <string>300-550 nm</string>
@@ -543,7 +543,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QComboBox" name="DM_CFG_GRATSEL">
+         <widget class="QComboBox" name="DM_CFG_CURRGRAT">
           <item>
            <property name="text">
             <string>1200 lines/mm</string>
@@ -562,7 +562,7 @@
          </widget>
         </item>
         <item row="6" column="0" colspan="2">
-         <widget class="QPushButton" name="pushButton_8">
+         <widget class="QPushButton" name="DM_ACTION_SETALL">
           <property name="text">
            <string>Set all</string>
           </property>
@@ -597,7 +597,7 @@
          </widget>
         </item>
         <item row="6" column="1">
-         <widget class="QSpinBox" name="MS_CFG_EXITSLIT2"/>
+         <widget class="QSpinBox" name="MS_CFG_OUTSLIT2"/>
         </item>
         <item row="1" column="1">
          <widget class="QDoubleSpinBox" name="MS_CFG_CURRWL">
@@ -644,7 +644,7 @@
          </widget>
         </item>
         <item row="4" column="1">
-         <widget class="QComboBox" name="MS_CFG_FILTRSEL">
+         <widget class="QComboBox" name="MS_CFG_CURRFILTR">
           <item>
            <property name="text">
             <string>300-550 nm</string>
@@ -653,7 +653,7 @@
          </widget>
         </item>
         <item row="5" column="1">
-         <widget class="QSpinBox" name="MS_CFG_ENTRSLIT1"/>
+         <widget class="QSpinBox" name="MS_CFG_INSLIT1"/>
         </item>
         <item row="2" column="0">
          <widget class="QPushButton" name="MS_EVENT_RESGO">
@@ -663,7 +663,7 @@
          </widget>
         </item>
         <item row="3" column="1">
-         <widget class="QComboBox" name="M_CFG_GRATSEL">
+         <widget class="QComboBox" name="M_CFG_CURRGRAT">
           <item>
            <property name="text">
             <string>1200 lines/mm</string>
@@ -712,14 +712,14 @@
          </layout>
         </item>
         <item row="7" column="0">
-         <widget class="QPushButton" name="MS_CFG_SHUT1">
+         <widget class="QPushButton" name="MS_CFG_SH1">
           <property name="text">
            <string>Shutter S1 Open/Close</string>
           </property>
          </widget>
         </item>
         <item row="7" column="1">
-         <widget class="QPushButton" name="MS_CFG_SYNCIN">
+         <widget class="QPushButton" name="MS_CFG_SYNC">
           <property name="text">
            <string>Internal/TTL</string>
           </property>
@@ -733,10 +733,15 @@
          </widget>
         </item>
         <item row="8" column="1">
-         <widget class="QComboBox" name="MS_CFG_EXITSEL">
+         <widget class="QComboBox" name="MS_CFG_CURREXIT">
           <item>
            <property name="text">
-            <string>Exit 1 Slit S2</string>
+            <string>Exit 1 CCD</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Exit 2 PMT</string>
            </property>
           </item>
          </widget>
@@ -745,7 +750,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="pushButton_9">
+      <widget class="QPushButton" name="DM_ACTION_SETALL_2">
        <property name="text">
         <string>Set all</string>
        </property>
@@ -766,7 +771,7 @@
      <item>
       <widget class="QTabWidget" name="tabWidget">
        <property name="currentIndex">
-        <number>2</number>
+        <number>0</number>
        </property>
        <widget class="QWidget" name="tab_3">
         <attribute name="title">
@@ -824,7 +829,7 @@
           </widget>
          </item>
          <item row="0" column="1">
-          <widget class="QComboBox" name="spectrometerReadout">
+          <widget class="QComboBox" name="CCD1_CFG_READOUT">
            <item>
             <property name="text">
              <string>1024 px</string>
@@ -840,7 +845,7 @@
           </widget>
          </item>
          <item row="1" column="1">
-          <widget class="QComboBox" name="ccdReadoutMode">
+          <widget class="QComboBox" name="CCD1_CFG_READOUTMODE">
            <item>
             <property name="text">
              <string>Full frame</string>
@@ -866,7 +871,7 @@
           </widget>
          </item>
          <item row="2" column="1">
-          <widget class="QComboBox" name="ccdBinning">
+          <widget class="QComboBox" name="CCD1_CFG_BINNING">
            <item>
             <property name="text">
              <string>1 × 1</string>
@@ -892,7 +897,7 @@
           </widget>
          </item>
          <item row="3" column="1">
-          <widget class="QSpinBox" name="averages">
+          <widget class="QSpinBox" name="CCD1_CFG_AVERAGES">
            <property name="minimum">
             <number>1</number>
            </property>
@@ -910,22 +915,29 @@
         <attribute name="title">
          <string>Temp</string>
         </attribute>
-        <layout class="QFormLayout" name="formLayout">
-         <item row="0" column="0">
-          <widget class="QLabel" name="detectorTempLabel">
-           <property name="text">
-            <string>Detector temp.:</string>
-           </property>
-          </widget>
-         </item>
-         <item row="0" column="1">
-          <widget class="QLabel" name="detectorTemperature">
+        <layout class="QGridLayout" name="gridLayout">
+         <item row="1" column="2">
+          <widget class="QLabel" name="CCD1_CFG_CURRTEMP">
            <property name="text">
             <string>−70.0 °C</string>
            </property>
           </widget>
          </item>
          <item row="1" column="0">
+          <widget class="QLabel" name="detectorTempLabel">
+           <property name="text">
+            <string>Detector temp.:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="0" colspan="3">
+          <widget class="QPushButton" name="pushButton_2">
+           <property name="text">
+            <string>Set</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0">
           <widget class="QLabel" name="coolingLabel">
            <property name="text">
             <string>Cooling:</string>
@@ -933,7 +945,10 @@
           </widget>
          </item>
          <item row="1" column="1">
-          <widget class="QCheckBox" name="coolingEnabled">
+          <widget class="QSpinBox" name="CCD1_CFG_TEMP"/>
+         </item>
+         <item row="2" column="1" colspan="2">
+          <widget class="QCheckBox" name="CCD1_CFG_COOLING">
            <property name="text">
             <string>On</string>
            </property>
@@ -941,16 +956,6 @@
             <bool>true</bool>
            </property>
           </widget>
-         </item>
-         <item row="2" column="0">
-          <widget class="QLabel" name="label_10">
-           <property name="text">
-            <string>TextLabel</string>
-           </property>
-          </widget>
-         </item>
-         <item row="2" column="1">
-          <widget class="QSpinBox" name="CCD1_CurrTemp"/>
          </item>
         </layout>
        </widget>
@@ -967,7 +972,7 @@
           </widget>
          </item>
          <item row="0" column="1">
-          <widget class="QDoubleSpinBox" name="spectrometerGain">
+          <widget class="QDoubleSpinBox" name="CCD1_CFG_GAIN">
            <property name="minimum">
             <double>0.100000000000000</double>
            </property>
@@ -987,10 +992,17 @@
           </widget>
          </item>
          <item row="1" column="1">
-          <widget class="QSpinBox" name="spinBox_4"/>
+          <widget class="QSpinBox" name="CCD1_CFG_OFFSET"/>
          </item>
         </layout>
        </widget>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="CCD1_ACTION_SETALL">
+       <property name="text">
+        <string>Set all</string>
+       </property>
       </widget>
      </item>
     </layout>

@@ -5,20 +5,20 @@ DeviceState::DeviceState(QObject *parent)
 {
     initDefaults();
 }
-
+// DeviceState.cpp
 void DeviceState::initDefaults()
 {
-    m_dm160 = {
-        {"CurrentWL",  620.0},
+    m_devices["DM160"] = {
+        {"CURRWL",  620.0},
         {"Grating",    0},
         {"Filter",     0},
         {"FilterAuto", false},
         {"Shutter1",   false}
     };
 
-    m_ms7504 = {
-        {"CurrentWL",  500.0},
-        {"Grating",    0},
+    m_devices["MS7504"] = {
+        {"CURRWL",  500.0},
+        {"CURRGR",    0},
         {"Filter",     0},
         {"FilterAuto", false},
         {"Shutter1",   false},
@@ -28,31 +28,26 @@ void DeviceState::initDefaults()
         {"Mirror",     0}
     };
 
-    m_ccd = {
-        {"Exposure",   100},
-        {"Gain",       0},
+    m_devices["HS101"] = {
+        {"Exposure",    100},
+        {"Gain",        0},
         {"Temperature", -70.0}
     };
 }
 
-void DeviceState::resetToDefaults()
+void DeviceState::setDevice(const QString& name, const QVariantMap& settings)
 {
-    initDefaults();
+    m_devices[name] = settings;
+    emit deviceChanged(name, settings);
 }
 
-//Handlers
-//TODO: сделать один принимающий слот, а настройки переместить в QMap в котором QVariantMap!
-void DeviceState::setDM160Value(const QString& key, const QVariant& value)
+void DeviceState::setValue(const QString& device, const QString& key, const QVariant& value)
 {
-    m_dm160[key] = value;
+    m_devices[device][key] = value;
+    emit deviceChanged(device, m_devices[device]);
 }
 
-void DeviceState::setMS7504Value(const QString& key, const QVariant& value)
+QVariantMap DeviceState::device(const QString& name) const
 {
-    m_ms7504[key] = value;
-}
-
-void DeviceState::setHS101Value(const QString& key, const QVariant& value)
-{
-    m_ms7504[key] = value;
+    return m_devices.value(name);
 }

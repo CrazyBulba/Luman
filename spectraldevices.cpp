@@ -155,9 +155,64 @@ bool SpectralDevices::initCCD()
     return false;
 }
 
+void SpectralDevices::setAll(const QString& device, const QVariantMap& s)
+{
+    if (device == "DM160" || device.contains("DM160"))
+            setAll_DM160(s);
+}
+
+bool SpectralDevices::setAll_DM160(const QVariantMap& s)
+{
+    //dm160->SetWaveLength(s("CURRGR"), s("CURRWR"), false);
+    if (s.contains("CURRWL"))
+    {
+        int panelGr = s["CURRGR"].toInt();
+        float panel = 0;
+        switch (panelGr)
+        {
+        case 0:
+            panel = PANEL_GRATING1;
+            break;
+        case 1:
+            panel = PANEL_GRATING2;
+            break;
+        case 2:
+            panel = PANEL_GRATING3;
+            break;
+        case 3:
+            panel = PANEL_GRATING4;
+            break;
+        default:
+            break;
+        }
+
+        float wl = s["CURRWL"].toDouble();
+        dm160->SetWaveLength(panel, wl, true);
+        //TODO: расчитывать примерное время поворота решетки с учетом ее скорости и количеству шагов
+        //или GetTurretPos() - но вряд ли будет воркать
+        waitForDevice(dm160, 60000);
+    }
+    return true;
+}
+
 void SpectralDevices::read_dm160()
 {
 
 }
 
+// spectraldevices.cpp
+bool SpectralDevices::waitForDevice(DevCtrl* dev, int timeoutMs)
+{
+    if (!dev || !dev->IsOperationFinished)
+        return false;
 
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < timeoutMs) {
+        if (dev->IsOperationFinished())
+            return true;
+        QThread::msleep(50);
+    }
+    qDebug() << "waitForDevice timeout";
+    return false;
+}
