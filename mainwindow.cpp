@@ -37,6 +37,10 @@ MainWindow::MainWindow(QWidget *parent)
     spectrumView = new SpectrumView(this);
     ui->spectrViewer->addWidget(spectrumView);
 
+    if (auto *view = qobject_cast<QListView*>(ui->DM_CFG_FLTR->view()))
+            view->setRowHidden(0, true);
+    ui->DM_CFG_FLTR->setCurrentIndex(1);
+
 }
 
 void MainWindow::parseWidgetSignals()
