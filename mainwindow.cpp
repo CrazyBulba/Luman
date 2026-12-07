@@ -108,6 +108,13 @@ void MainWindow::connectWidget(QWidget* w)
                     onWidgetChanged(w);
                 });
     }
+    else if (auto* btn = qobject_cast<QPushButton*>(w)) {
+        if (btn->isCheckable()) {
+            connect(btn, &QPushButton::toggled, this, [this, w](bool) {
+                onWidgetChanged(w);
+            });
+        }
+    }
 }
 
 
@@ -153,6 +160,8 @@ QVariant MainWindow::widgetValue(QWidget* w)
         return chk->isChecked();
     if (auto* le = qobject_cast<QLineEdit*>(w))
         return le->text();
+    if (auto* pb = qobject_cast<QPushButton*>(w))
+        return pb->isChecked();
     return {};
 }
 
