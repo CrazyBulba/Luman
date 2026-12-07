@@ -220,105 +220,10 @@ public:
     SetStateFn SetState = nullptr;
     SetInfoTypeFn SetInfoType = nullptr;
 
-    struct MS7504_CFG
-    {
-        // 1.
-        float currWL = 500.0; //SetWaveLength
-        int filtrSel = 1; //Выбор фильтра 1...10 //
-        uint8_t filtrAuto = 0; //SetFilterControl
 
-        // 7. Shutter
-        bool shtr1 = 0; //0 - close; 1 - open // PANEL_SHUTTER1
-        bool shtr2 = 0; //0 - close; 1 - open // PANEL_SHUTTER2
+    bool setWL (float wl, int grat, bool resgo);
 
-        // 2. Slit
-        float slit1Width = 0; // width at um
-        //NullPosition=140
-        float slit2Width = 0; // width at um
-        //NullPosition=340
-
-        // 8. Mirror
-        // in MS7504 only 1 mirror to slit1/slit2 - PANEL_MIRROR1
-        long  mirror1Pos = 1; // def 1: 1 - slit1, 2 - slit2 ???
-        //MirrorPosition1=24575  Exit 1 Slit S2
-        //MirrorPosition2=1019 = Exit 2 CCD
-
-
-        // 5. Grating
-        // in MS7504: 4 Gr, by Turret pos:
-        // TurretPosition1=15122
-        // TurretPosition2=40741
-        // TurretPosition3=66355
-        // TurretPosition4=91965
-        // CurStepPosition=66355
-        //
-
-
-        /*
-        1. Текущая длина волны: два виджета один неизменяемы текущий один для редактирования
-        2. Заслонка S1 откр/закр
-            SetSlitWidth/GetSlitWidth
-        3. Синхронизация открытия заслонки: внутр/внеш
-        4. Дифракицонная решетка
-        5. Фильтр. Подустройство фильтр имеет несколько панелей, у каждой панели есть положения.
-            setFilter/GetFilter
-        6. Авто/ручн фильтр
-        2. Размер щели 1
-           Размер щели 2
-            [Slit2]
-                Visible=0
-                IsAutoControl=1
-                AutoControl=1
-                NumTurret=1
-                NumGrating=0
-                TwinSlit=0
-                DeviceID=58
-                CurStepPosition=0
-                NullPosition=340
-                StepTimeOut=6
-                StepSize=5E-0007
-                InitWidth=0
-                LastWidth=0
-                MaxMayStepCount=6200
-                RollToBack=100
-                GroupIndex=4
-                Dimension=dmUM
-
-        8. Зеркало: ccd/щель 2
-            function:
-                SetMirror
-                GetMirrorPos
-            cfg:
-                DeviceID=54
-                CaptionWork=Exit mirror
-                CaptionTest=Exit mirror
-                Visible=0
-                VisibleInWork=1
-                VisibleInTest=1
-                CurPosition=2
-                CurStepPosition=1019
-                PositionCount=2
-                MaxMayStepCount=26000
-                StepTimeOut=2
-                ResetTimeOut=1000
-                NumMirror=0
-                NumShutter=0
-                PosCaption1=Exit 1 Slit S2
-                PosCaption2=Exit 2 CCD
-                MirrorPosition1=24575
-                MirrorPosition2=1019
-                GroupIndex=3
-                VisibleInMenu=1
-                EnableInMenu=1
-                IsControl=0
-        9.
-        10. Заслонка S2 откр/закр
-*/
-        /*
-         * Для проведения и установки всех подустройств в приборе использовать  IsOperationFinished и GetDeviceError для получения подробности об ошибке
-         */
-
-    };
+    bool waitForDevice(int timeoutMs);
 
 signals:
     void logStr(const QString &str);

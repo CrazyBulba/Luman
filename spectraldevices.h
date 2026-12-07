@@ -2,7 +2,6 @@
 #define SPECTRALDEVICES_H
 
 #include "devctrl/devctrl.h"
-#include "devctrl/devctrl_constants.h"
 #include "ccd/ccd_hs101.h"
 #include <QObject>
 #include <QLibrary>
@@ -34,7 +33,7 @@ public:
 
     uint16_t ccdBuffer [1024];
 
-    void setAll (const QString& device, const QVariantMap& s);
+    void setAll (const QString& device, const QVariantMap& s, const QVariantMap& p);
 
     bool setAll_DM160(const QVariantMap& s);
     bool setAll_MS7504(const QVariantMap& s);
@@ -55,7 +54,7 @@ private:
     DevCtrl* ms7504 = nullptr;
     CCD_HS101* hs101 = nullptr;
 
-    bool waitForDevice(DevCtrl* dev, int timeoutMs);
+
 
 
 };

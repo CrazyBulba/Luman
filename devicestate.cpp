@@ -33,6 +33,7 @@ void DeviceState::initDefaults()
         {"Gain",        0},
         {"Temperature", -70.0}
     };
+    m_devices_prev = m_devices;
 }
 
 void DeviceState::setDevice(const QString& name, const QVariantMap& settings)
@@ -47,7 +48,16 @@ void DeviceState::setValue(const QString& device, const QString& key, const QVar
     emit deviceChanged(device, m_devices[device]);
 }
 
-QVariantMap DeviceState::device(const QString& name) const
+QVariantMap DeviceState::deviceParamCurr(const QString& name) const
 {
     return m_devices.value(name);
+}
+QVariantMap DeviceState::deviceParamPrev(const QString& name) const
+{
+    return m_devices_prev.value(name);
+}
+
+void DeviceState::commit(const QString& device)
+{
+    m_devices_prev[device] = m_devices[device];
 }

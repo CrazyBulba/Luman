@@ -301,8 +301,9 @@ void MainWindow::setAll_clicked()
         deviceName = "HS101";
     }
 
-     auto settings = deviceState->device(deviceName);
-     deviceManager->setAll(deviceName, settings);
+     auto settingsC = deviceState->deviceParamCurr(deviceName);
+     auto settingsP = deviceState->deviceParamPrev(deviceName);
+     deviceManager->setAll(deviceName, settingsC, settingsP);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

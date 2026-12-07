@@ -3,6 +3,9 @@
 #include <QDebug>
 #include "QDir"
 #include "QCoreApplication"
+#include "devctrl/devctrl_constants.h"
+#include <QElapsedTimer>
+#include <QThread>
 
 DevCtrl::~DevCtrl()
 {
@@ -147,4 +150,45 @@ void DevCtrl::unload()
 void DevCtrl::readCFG()
 {
 
+}
+
+bool DevCtrl::setWL(float wl, int grat, bool resgo)
+{
+    float panel = 0;
+    switch (grat)
+    {
+    case 0:
+        panel = PANEL_GRATING1;
+        break;
+    case 1:
+        panel = PANEL_GRATING2;
+        break;
+    case 2:
+        panel = PANEL_GRATING3;
+        break;
+    case 3:
+        panel = PANEL_GRATING4;
+        break;
+    default:
+        break;
+    }
+
+    SetWaveLength(panel, wl, resgo);
+    //TODO: расчитывать примерное время поворота решетки с учетом ее скорости и количеству шагов
+    //или GetTurretPos() - но вряд ли будет воркать
+    waitForDevice(60000);
+}
+
+bool DevCtrl::waitForDevice(int timeoutMs)
+{
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < timeoutMs)
+    {
+        if (IsOperationFinished())
+            return true;
+        QThread::msleep(50);
+    }
+    qDebug() << "waitForDevice timeout";
+    return false;
 }
