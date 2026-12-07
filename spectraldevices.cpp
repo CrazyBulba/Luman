@@ -157,13 +157,76 @@ bool SpectralDevices::initCCD()
 void SpectralDevices::setAll(const QString& device, const QVariantMap& s, const QVariantMap& p)
 {
     if (device == "DM160" || device.contains("DM160"))
-            setAll_DM160(s);
+        setAll_DM160(s);
+    else if (device == "MS7504" || device.contains("MS7504"))
+        setAll_MS7504(s);
+    // HS101 пока не реализован
 }
 
 bool SpectralDevices::setAll_DM160(const QVariantMap& s)
 {
-    //dm160->SetWaveLength(s("CURRGR"), s("CURRWR"), false);
-        dm160->setWL(s.value("WL").toFloat(),s.value("GR").toInt(),false);
+    if (!dm160)
+        return false;
+
+    // Длина волны + решётка (аналогия существующего примера)
+    dm160->setWL(s.value("WL").toFloat(), s.value("GR").toInt(), false);
+
+    // Фильтр
+    if (s.contains("FLTR"))
+        dm160->setFilter(0, s.value("FLTR").toInt());
+    if (s.contains("FLTRAUTO"))
+        dm160->setFilterAuto(0, s.value("FLTRAUTO").toBool());
+
+    // Затвор
+    if (s.contains("SHTR1"))
+        dm160->setShutter(0, s.value("SHTR1").toBool());
+
+    dm160->waitForDevice(30000);
+    return true;
+}
+
+bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
+{
+    if (!ms7504)
+        return false;
+
+    // Длина волны + решётка (если есть GR)
+    if (s.contains("WL"))
+        ms7504->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
+
+    // Фильтр
+    if (s.contains("FLTR"))
+        ms7504->setFilter(0, s.value("FLTR").toInt());
+    if (s.contains("FLTRAUTO"))
+        ms7504->setFilterAuto(0, s.value("FLTRAUTO").toBool());
+
+    // Затворы
+    if (s.contains("SHTR1"))
+        ms7504->setShutter(0, s.value("SHTR1").toBool());
+    if (s.contains("SHTR2"))
+        ms7504->setShutter(1, s.value("SHTR2").toBool());
+
+    // Щели (ключи из UI: INSLIT1 / OUTSLIT2)
+    if (s.contains("INSLIT1"))
+        ms7504->setSlitWidth(0, s.value("INSLIT1").toFloat());
+    if (s.contains("OUTSLIT2"))
+        ms7504->setSlitWidth(1, s.value("OUTSLIT2").toFloat());
+    // фолбэк на старые ключи
+    if (s.contains("SLT1"))
+        ms7504->setSlitWidth(0, s.value("SLT1").toFloat());
+    if (s.contains("SLT2"))
+        ms7504->setSlitWidth(1, s.value("SLT2").toFloat());
+
+    // Зеркало / exit
+    if (s.contains("Mirror"))
+        ms7504->setMirror(0, s.value("Mirror").toInt());
+    if (s.contains("CURREXIT"))
+        ms7504->setMirror(0, s.value("CURREXIT").toInt());
+
+    // SYNC — пока как флаг состояния (если нужен отдельный вызов — уточнить по документации DLL)
+    // if (s.contains("SYNC")) { ... }
+
+    ms7504->waitForDevice(30000);
     return true;
 }
 

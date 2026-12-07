@@ -177,6 +177,90 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
     //TODO: расчитывать примерное время поворота решетки с учетом ее скорости и количеству шагов
     //или GetTurretPos() - но вряд ли будет воркать
     waitForDevice(60000);
+    return true;
+}
+
+bool DevCtrl::setFilter(int filterIdx, int pos)
+{
+    int64_t panel = PANEL_FILTER1;
+    switch (filterIdx)
+    {
+    case 0: panel = PANEL_FILTER1; break;
+    case 1: panel = PANEL_FILTER2; break;
+    case 2: panel = PANEL_FILTER3; break;
+    case 3: panel = PANEL_FILTER4; break;
+    default: break;
+    }
+    if (SetFilter)
+        return SetFilter(panel, pos);
+    return false;
+}
+
+bool DevCtrl::setFilterAuto(int filterIdx, bool autoMode)
+{
+    int64_t panel = PANEL_FILTER1;
+    switch (filterIdx)
+    {
+    case 0: panel = PANEL_FILTER1; break;
+    case 1: panel = PANEL_FILTER2; break;
+    default: break;
+    }
+    if (SetFilterControl)
+    {
+        SetFilterControl(panel, autoMode ? FC_AUTO : FC_MANUAL);
+        return true;
+    }
+    return false;
+}
+
+bool DevCtrl::setShutter(int shutterIdx, bool open)
+{
+    int64_t panel = PANEL_SHUTTER1;
+    switch (shutterIdx)
+    {
+    case 0: panel = PANEL_SHUTTER1; break;
+    case 1: panel = PANEL_SHUTTER2; break;
+    case 2: panel = PANEL_SHUTTER3; break;
+    case 3: panel = PANEL_SHUTTER4; break;
+    default: break;
+    }
+    if (open && OpenShutter)
+        return OpenShutter(panel, true);
+    else if (!open && CloseShutter)
+        return CloseShutter(panel, true);
+    return false;
+}
+
+bool DevCtrl::setSlitWidth(int slitIdx, float width)
+{
+    int64_t panel = PANEL_SLIT1;
+    switch (slitIdx)
+    {
+    case 0: panel = PANEL_SLIT1; break;
+    case 1: panel = PANEL_SLIT2; break;
+    case 2: panel = PANEL_SLIT3; break;
+    case 3: panel = PANEL_SLIT4; break;
+    default: break;
+    }
+    if (SetSlitWidth)
+        return SetSlitWidth(panel, width);
+    return false;
+}
+
+bool DevCtrl::setMirror(int mirrorIdx, int pos)
+{
+    int64_t panel = PANEL_MIRROR1;
+    switch (mirrorIdx)
+    {
+    case 0: panel = PANEL_MIRROR1; break;
+    case 1: panel = PANEL_MIRROR2; break;
+    case 2: panel = PANEL_MIRROR3; break;
+    case 3: panel = PANEL_MIRROR4; break;
+    default: break;
+    }
+    if (SetMirror)
+        return SetMirror(panel, pos);
+    return false;
 }
 
 bool DevCtrl::waitForDevice(int timeoutMs)

@@ -222,6 +222,11 @@ public:
 
 
     bool setWL (float wl, int grat, bool resgo);
+    bool setFilter(int filterIdx, int pos);
+    bool setFilterAuto(int filterIdx, bool autoMode);
+    bool setShutter(int shutterIdx, bool open);
+    bool setSlitWidth(int slitIdx, float width);
+    bool setMirror(int mirrorIdx, int pos);
 
     bool waitForDevice(int timeoutMs);
 

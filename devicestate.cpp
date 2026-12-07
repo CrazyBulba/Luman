@@ -17,15 +17,17 @@ void DeviceState::initDefaults()
     };
 
     m_devices["MS7504"] = {
-        {"WL",  500.0},         // Wavelenght
-        {"GR",    0},           // Grating
+        {"WL",  500.0},         // Wavelength
+        {"GR",    0},           // Grating (if used)
         {"FLTR",     0},          // Filter
         {"FLTRAUTO", false},
         {"SHTR1",   false},
         {"SHTR2",   false},
-        {"SLT1",      0.0},
-        {"SLT2",      0.0},
-        {"Mirror",     0}
+        {"INSLIT1",  0.0},       // from UI MS_CFG_INSLIT1
+        {"OUTSLIT2", 0.0},       // from UI MS_CFG_OUTSLIT2
+        {"Mirror",     0},
+        {"CURREXIT",  0},
+        {"SYNC",      false}
     };
 
     m_devices["HS101"] = {
