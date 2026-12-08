@@ -26,6 +26,9 @@ public:
 
     bool readFrame(uint16_t *ccdBuffer);
 
+    // Default config for spectroscopy: full width 1024, height 48, binning X1 Y48, 16bit, gain1 offset0
+    bool setDefaultConfig();
+
     // ===== Инициализация / устройство =====
     using InitFn                 = bool     (__stdcall *)(const char* ipAddress);
     using GetDevCountFn          = long     (__stdcall *)(long* devCount);
