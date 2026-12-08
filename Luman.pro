@@ -27,6 +27,7 @@ HEADERS += \
     ccd/ccd_hs101.h \
     ccd/ccd_structures.h \
     devctrl/devctrl.h \
+    devctrl/devctrl_GetIndex.h \
     devctrl/devctrl_constants.h \
     devicestate.h \
     logwindow.h \

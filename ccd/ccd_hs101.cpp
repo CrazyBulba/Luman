@@ -2,6 +2,7 @@
 #include "ccd_hs101.h"
 #include <QDebug>
 
+
 bool CCD_HS101::loadDll()
 {
     m_lib.setFileName("psi_ccd2.dll");

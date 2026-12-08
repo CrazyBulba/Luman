@@ -52,6 +52,9 @@ void DeviceState::setDevice(const QString& name, const QVariantMap& settings)
 
 void DeviceState::setValue(const QString& device, const QString& key, const QVariant& value)
 {
+    if (!m_devices.contains(device) || !m_devices[device].contains(key))
+        return;
+
     m_devices[device][key] = value;
     emit deviceChanged(device, m_devices[device]);
 }

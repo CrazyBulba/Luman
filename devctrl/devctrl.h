@@ -21,7 +21,7 @@ public:
     void unload();
     void readCFG();
 
-    QVariantMap getDeviceParam();
+    QVariantMap getSpectrDeviceCfg();
 
     // ===== Инициализация =====
     using InitDeviceFn          = bool (__stdcall *)(HWND);

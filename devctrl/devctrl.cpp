@@ -6,6 +6,7 @@
 #include "devctrl/devctrl_constants.h"
 #include <QElapsedTimer>
 #include <QThread>
+#include "devctrl_GetIndex.h"
 
 DevCtrl::~DevCtrl()
 {
@@ -152,96 +153,38 @@ void DevCtrl::readCFG()
 
 }
 
-QVariantMap DevCtrl::getDeviceParam()
+QVariantMap DevCtrl::getSpectrDeviceCfg()
 {
-    /*
-        //DM160
-        {"WL",  620.0},             GetWaveLength();
-        {"GR",    0},               GetWaveLength(); or GetTurretPos();
-        {"FLTR",     0},            GetFilter();
-        {"FLTRAUTO", false},        GetFilterControlState();
-        {"SHTR1",   false}          GetShutterState();
+    QVariantMap cfg;
+    long filtrNum;
+    long lNumGrating;
+    long mirrorPos;
+    float slLengthWave;
+    float slWidth1;
+    float slWidth2;
+    uint8_t filterMode;
+    uint8_t shutterState;
 
-    */
-
-    /*
-        {"WL",  500.0},             GetWaveLength();
-        {"GR",    0},               GetWaveLength(); or GetTurretPos();
-        {"FLTR",     0},            GetFilter();
-        {"FLTRAUTO", false},        GetFilterControlState();
-        {"SHTR1",   false},         GetShutterState();
-        {"SHTR2",   false},
-        {"INSLIT1",  0.0},          GetSlitWidth
-        {"OUTSLIT2", 0.0},
-        {"CURREXIT",  0},           GetMirrorPos();
-        {"SYNC",      false}        from ccd device!
-    */
-
-    /*
-
-    GetSlitWidth();
+    GetTurretPos(PANEL_TURRET1,&lNumGrating);
+    GetWaveLength(lNumGrating,&slLengthWave);
+    GetFilter(PANEL_FILTER1,&filtrNum);
+    filterMode = GetFilterControlState(PANEL_FILTER1);
+    shutterState = GetShutterState(PANEL_SHUTTER1);
+    GetSlitWidth(PANEL_SLIT1,&slWidth1);
+    GetSlitWidth(PANEL_SLIT2,&slWidth2);
+    GetMirrorPos(PANEL_MIRROR1,&mirrorPos);
 
 
+    cfg["WL"]               = slLengthWave;
+    cfg["GR"]               = getGrattingIndex(lNumGrating);
+    cfg["FLTR"]             = getFiltrIndex(filtrNum);
+    cfg["FLTRAUTO"]         = filterMode;
+    cfg["SHTR1"]            = shutterState;
+    cfg["SLIT1"]            = slWidth1;
+    cfg["SLIT2"]            = slWidth2;
+    cfg["CURREXIT"]         = getMirrorIndex(mirrorPos);
 
-    */
-    /*
-    GetShutterState();
-    GetSupportedDevicesCount
-
-
-    GetActiveDevice
-
-
-    GetDeviceName
-            GetDeviceError;
-            GetWaveLength;
-            GetDispersion;
-            GetWaveLengthByPixel
-            GetCentralWLByNullPixelWL;
-            GetWLPixelByCentralWL
-             GetSlitWidth
-
-             GetMirrorPos
-
-             GetMirrorPosName
-
-             GetTurretPos
-
-             GetTurretPosName
-
-             GetCurGratingParam
-            GetDevCtrlVersion
-
-             GetDigitPosValue
-            GetGratingMechanismCount
-
-             GetGratingMechanismName
-            GetFullDevCtrlVersion
-            GetFilterControlState
-            GetGratingsCount
-            GetCurGratingParamEx
-            GetWLInRangeEx
-            GetNumStepsEx
-            GetGratingInformation
-            SetTurnSlitControlMode
-            GetWLInRange
-            GetNumSteps
-            GetMinWLStep
-            GetDeviceInfo
-            GetConfigInfo
-            GetRange
-            GetMeasuredValue
-            GetFilterCaption
-            GetFilterNum
-            GetFilter
-            GetTurnSlit
-            GetDigitPosExCorrection
-            GetDigitPosExValue
-            GetMultiPosDev
-            GetLampState
-            GetDevicePurpose
-            */
-    return {};
+    return cfg;
 }
 
 bool DevCtrl::setWL(float wl, int grat, bool resgo)
@@ -368,3 +311,4 @@ bool DevCtrl::waitForDevice(int timeoutMs)
     qDebug() << "waitForDevice timeout";
     return false;
 }
+

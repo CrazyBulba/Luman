@@ -242,19 +242,24 @@ bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
     return true;
 }
 
-
-
-
 bool SpectralDevices::readAll_DM160()
 {
+    QVariantMap fromCamera = dm160->getSpectrDeviceCfg();
 
+    // пишем только то, что пришло
+    for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
+        deviceS->setValue("HS101", it.key(), it.value());
 
     return true;
 }
 
 bool SpectralDevices::readAll_MS7504()
 {
+    QVariantMap fromCamera = ms7504->getSpectrDeviceCfg();
 
+    // пишем только то, что пришло и что есть в конечной структуре
+    for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
+        deviceS->setValue("MS7504", it.key(), it.value());
 
     return true;
 }
