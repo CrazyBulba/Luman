@@ -95,26 +95,17 @@ bool CCD_HS101::loadCamera()
    mcuInfo      = new TPSIControllerInfoV2;
    camParam     = new TPSICameraParamsV2;
    camState     = new TPSICameraStateV2;
+   scanParam    = new TPSICameraScanParamsV2;
+   lRegCount    = 0;
 
     const char* ipCCD = "192.168.240.181";
     bool ok = Init(ipCCD);
-        qDebug() << "Init: " << ok;
-        long int err = 0;
-        deviceId = OpenDevice(0,mcuInfo,camInfo);
-        emit logStr(QString("Open Device with ID: " + QString::number(err,10)));
-        qDebug() << "OpenDevice : " << err;
-        qDebug() << "Info: \n" <<
-                    "wSoftMajorVer: " << mcuInfo->wFPGAMajorVer <<
-                    "\nwSoftMinorVer: " << mcuInfo->wSoftMinorVer <<
-                    "\nwFPGAMajorVer: " << mcuInfo->wFPGAMajorVer <<
-                    "\nwFPGAMinorVer: " << mcuInfo->wFPGAMinorVer <<
-                    "\nszDeviceName: " << mcuInfo->szDeviceName <<
-                    "\nszSerial: " << mcuInfo->szSerial <<
-                    "\ndwOSMajorVer: " << mcuInfo->dwOSMajorVer <<
-                    "\ndwOSMinorVer: " << mcuInfo->dwOSMinorVer <<
-                    "\ndwOSPlatform: " << mcuInfo->dwOSPlatform;
+   qDebug() << "Init: " << ok;
+   long int err = 0;
+   deviceId = OpenDevice(0,mcuInfo,camInfo);
+   emit logStr(QString("Open Device with ID: " + QString::number(err,10)));
 
-    return ok;
+   return ok;
 
 }
 
@@ -207,4 +198,24 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
         // vector сам освободит память
         return true;
 
+}
+
+QVariantMap CCD_HS101::readCCDParam()
+{
+    QVariantMap s;
+    GetParameters(deviceId,camParam,scanParam);
+    GetCameraState(deviceId,camState,motorState,&currLampCount,lampState);
+    GetRegions(deviceId,&lRegCount,regList);
+    GetGain(deviceId,&gainV);
+    GetOffset(deviceId,&offsetV);
+
+    s["Gain"]        = gainV;
+    s["Offset"]      = offsetV;
+    s["Bits"]        = camParam->wBits;
+    s["ReadoutSpeed"]= camParam->lFactReadoutSpeed;
+    s["Exposure"]    = camParam->wExpValue;
+    s["ExpUnit"]     = camParam->wExpUnit;
+    s["StandardMode"]= camParam->wCCDStandardMode;
+
+    return s;
 }

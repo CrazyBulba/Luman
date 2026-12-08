@@ -36,6 +36,7 @@ private:
     void dispatchCMD(QString);
 
     bool loadAll();
+    void readAll();
 
     void parseWidgetSignals();
     void onWidgetChanged(QWidget* w);

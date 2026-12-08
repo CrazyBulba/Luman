@@ -21,6 +21,8 @@ public:
     void unload();
     void readCFG();
 
+    QVariantMap getDeviceParam();
+
     // ===== Инициализация =====
     using InitDeviceFn          = bool (__stdcall *)(HWND);
     using InitDeviceExFn        = bool (__stdcall *)(HWND, uint8_t*, const char*);

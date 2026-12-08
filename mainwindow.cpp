@@ -15,32 +15,35 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     deviceManager = new SpectralDevices;
     deviceState = new DeviceState;
+    m_logWindow = new LogWindow;
+
+    deviceManager->setDeviceSettings(deviceState);
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
-    //connect(deviceState, &DeviceState::deviceChanged, deviceManager, &SpectralDevices::); // запись в прибор при изменении виджета
-
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
-
     connect(ui->button_InitLoad, &QPushButton::pressed,this,&MainWindow::loadAll);
-
-
     connect(ui->actionLog_window,&QAction::triggered,this, &MainWindow::showLogWindow);
-
-
-    m_logWindow = new LogWindow;
+    connect(ui->actionREADDEV, &QAction::triggered, this, &MainWindow::readAll);
 
     parseWidgetSignals();
 
 
-    //viewer
+    // Viewer
     spectrumView = new SpectrumView(this);
     ui->spectrViewer->addWidget(spectrumView);
 
+    // GUI
     if (auto *view = qobject_cast<QListView*>(ui->DM_CFG_FLTR->view()))
             view->setRowHidden(0, true);
     ui->DM_CFG_FLTR->setCurrentIndex(1);
 
+}
+
+MainWindow::~MainWindow()
+{
+    delete m_logWindow;
+    delete ui;
 }
 
 void MainWindow::parseWidgetSignals()
@@ -117,7 +120,6 @@ void MainWindow::connectWidget(QWidget* w)
     }
 }
 
-
 void MainWindow::onWidgetChanged(QWidget* w)
 {
     if (!w || !deviceState)
@@ -147,7 +149,6 @@ void MainWindow::onWidgetChanged(QWidget* w)
         deviceState->setValue(device, key, value);
 }
 
-// Вспомогательная функция — достаёт значение из любого виджета
 QVariant MainWindow::widgetValue(QWidget* w)
 {
     if (auto* sp = qobject_cast<QDoubleSpinBox*>(w))
@@ -165,25 +166,16 @@ QVariant MainWindow::widgetValue(QWidget* w)
     return {};
 }
 
-MainWindow::~MainWindow()
-{
-    qDebug() << "destructor!";
-    delete m_logWindow;
-
-    delete ui;
-}
-
 void MainWindow::cmdSend()
 {
     QString line = ui->lineEdit->text().trimmed();
     if (line.isEmpty())
         return;
 
-    // здесь твой парсер
     dispatchCMD(line);
 
     ui->lineEdit->clear();
-    ui->lineEdit->setFocus();   // чтобы сразу можно было вводить следующую
+    ui->lineEdit->setFocus();
 }
 
 void MainWindow::dispatchCMD(QString line)
@@ -275,6 +267,13 @@ bool MainWindow::loadAll()
     return status;
 }
 
+void MainWindow::readAll()
+{
+    auto settingsDM160 = deviceState->deviceParamCurr("DM160");
+    auto settingsMS7504 = deviceState->deviceParamPrev("MS7504");
+    auto settingsCCD = deviceState->deviceParamPrev("HS101");
+}
+
 void MainWindow::on_startButton_clicked()
 {
 
@@ -287,16 +286,13 @@ void MainWindow::appendLog(const QString &str)
 
 void MainWindow::showLogWindow()
 {
-
-        m_logWindow->show();
-        m_logWindow->raise();
-        m_logWindow->activateWindow();
-
+    m_logWindow->show();
+    m_logWindow->raise();
+    m_logWindow->activateWindow();
 }
 
 void MainWindow::setAll_clicked()
 {
-    // name = sendeName
     auto* w = qobject_cast<QPushButton*>(sender());
     QString name = w->objectName();
     QString prefix = name.section('_', 0, 0);
@@ -313,16 +309,12 @@ void MainWindow::setAll_clicked()
     {
         deviceName = "HS101";
     }
-
-     auto settingsC = deviceState->deviceParamCurr(deviceName);
-     auto settingsP = deviceState->deviceParamPrev(deviceName);
-     deviceManager->setAll(deviceName, settingsC, settingsP);
+     deviceManager->setAll(deviceName);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     delete m_logWindow;          // принудительно уничтожаем лог
     m_logWindow = nullptr;
-
     event->accept();             // разрешаем закрытие главного окна
 }

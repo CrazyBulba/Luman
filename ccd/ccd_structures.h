@@ -75,7 +75,7 @@ struct TPSICameraParamsV2 {
     int32_t  lReadoutSpeed;      //  4 readout speed to set
     int32_t  lFactReadoutSpeed;  //  8 readout speed that was really set (read only (in kHz))
     uint16_t wBits;              // 12 amount of data bits per pixel (camera dependend... f.e. PSI_CCD_DATA_*
-    uint16_t wSynchMode;         // 14 synchronisation mode - PSICCD_SYNCH_*
+    uint16_t lSynchMode;         // 14 synchronisation mode - PSICCD_SYNCH_*
     uint16_t wSynchOut1Type;     // 16 out1 synchronization - PSI_CCD_OUT1_*
     uint16_t wSynchOut2Type;     // 18 out2 synchronization - PSI_CCD_OUT2_*
     // delays
@@ -89,6 +89,9 @@ struct TPSICameraParamsV2 {
     uint16_t wBetweenValue;      // 34
     // modes
     uint16_t wCCDStandardMode;   // 36 detector operation mode PSI_STANDARD_MODE_*
+
+    // RFU
+
     uint16_t wCCDAdvancedMode;   // 38 PSI_ADVANCED_MODE_*
     uint16_t wXReadMode;         // 40 HS301_READ_DIRECTION_*
     uint16_t wYReadMode;         // 42 HS301_READ_DIRECTION_*
@@ -117,6 +120,7 @@ struct TPSICameraParamsV2 {
     // DAC value
     uint16_t wDAC;               // 84 - allowed values 0-256
     uint16_t wGammaCorrection;   // 86 - 0 or 1
+
 }; // 88
 
 struct TPSICameraStateV2 {

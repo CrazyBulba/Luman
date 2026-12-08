@@ -26,14 +26,20 @@ void DeviceState::initDefaults()
         {"INSLIT1",  0.0},       // from UI MS_CFG_INSLIT1
         {"OUTSLIT2", 0.0},       // from UI MS_CFG_OUTSLIT2
         {"Mirror",     0},
-        {"CURREXIT",  0},
-        {"SYNC",      false}
+        {"CURREXIT",  0},       // thas mirror direction
+        {"SYNC",      false}    // get from ccd device
     };
 
-    m_devices["HS101"] = {
-        {"Exposure",    100},
-        {"Gain",        0},
-        {"Temperature", -70.0}
+    m_devices["HS101"] =
+    {
+            {"Exposure",        100},
+            {"Gain",            0.0},
+            {"Offset",          0},
+            {"Bits",            16},
+            {"ReadoutSpeed",    16},
+            {"ExpUnit",         16},
+            {"StandardMode",    16},
+            {"Temperature",     -70.0}
     };
     m_devices_prev = m_devices;
 }
@@ -62,4 +68,9 @@ QVariantMap DeviceState::deviceParamPrev(const QString& name) const
 void DeviceState::commit(const QString& device)
 {
     m_devices_prev[device] = m_devices[device];
+}
+
+void DeviceState::apply(const QString& device, const QVariantMap& values)
+{
+    m_devices[device] = values;
 }

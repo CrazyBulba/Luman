@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>823</width>
-    <height>1166</height>
+    <width>738</width>
+    <height>1576</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -115,7 +115,7 @@
      </widget>
     </item>
    </layout>
-   <widget class="QWidget" name="">
+   <widget class="QWidget" name="layoutWidget">
     <property name="geometry">
      <rect>
       <x>0</x>
@@ -413,7 +413,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>823</width>
+     <width>738</width>
      <height>22</height>
     </rect>
    </property>
@@ -568,17 +568,17 @@
           </item>
           <item>
            <property name="text">
-            <string>1</string>
+            <string>0 - 360 nm</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>2</string>
+            <string>360 - 520 nm</string>
            </property>
           </item>
           <item>
            <property name="text">
-            <string>3</string>
+            <string>520 - 800 nm</string>
            </property>
           </item>
          </widget>
@@ -1140,6 +1140,19 @@
     </layout>
    </widget>
   </widget>
+  <widget class="QToolBar" name="toolBar">
+   <property name="windowTitle">
+    <string>toolBar</string>
+   </property>
+   <attribute name="toolBarArea">
+    <enum>TopToolBarArea</enum>
+   </attribute>
+   <attribute name="toolBarBreak">
+    <bool>false</bool>
+   </attribute>
+   <addaction name="separator"/>
+   <addaction name="actionREADDEV"/>
+  </widget>
   <action name="actionNewProject">
    <property name="text">
     <string>New Project</string>
@@ -1287,6 +1300,11 @@
   <action name="actionLog_window">
    <property name="text">
     <string>Log window</string>
+   </property>
+  </action>
+  <action name="actionREADDEV">
+   <property name="text">
+    <string>READDEV</string>
    </property>
   </action>
  </widget>

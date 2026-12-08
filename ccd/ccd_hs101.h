@@ -188,9 +188,27 @@ private:
     //structures
     TPSICameraInfoV2* camInfo;
     TPSIControllerInfoV2* mcuInfo;
+
     TPSICameraParamsV2* camParam;
     TPSICameraStateV2* camState;
 
+    TPSICameraScanParamsV2* scanParam;
+
+    TPSICCDRegionsV2* regList;
+
+    long lRegCount;
+    double gainV;
+    double offsetV;
+    //RFU
+    TMotorsState* motorState;
+    TPSILampsState* lampState;
+    uint16_t currLampCount;
+
+
+
+public:
+
+    QVariantMap readCCDParam();
 
 };
 

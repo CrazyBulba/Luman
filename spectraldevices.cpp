@@ -19,6 +19,11 @@ SpectralDevices::~SpectralDevices()
     freeAllDevices();
 }
 
+void SpectralDevices::setDeviceSettings(DeviceState* ptr)
+{
+    deviceS = ptr;
+}
+
 bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
 {
     bool status = false;
@@ -154,13 +159,20 @@ bool SpectralDevices::initCCD()
     return false;
 }
 
-void SpectralDevices::setAll(const QString& device, const QVariantMap& s, const QVariantMap& p)
+void SpectralDevices::setAll(const QString& device)
 {
+    auto c  = deviceS->deviceParamCurr(device);
+    auto p = deviceS->deviceParamPrev(device);
+
+    // todo: добавить метод сравнялка
+
     if (device == "DM160" || device.contains("DM160"))
-        setAll_DM160(s);
+        setAll_DM160(c);
     else if (device == "MS7504" || device.contains("MS7504"))
-        setAll_MS7504(s);
-    // HS101 пока не реализован
+        setAll_MS7504(c);
+    // rodo: HS101 пока не реализован
+
+    deviceS->commit(device);
 }
 
 bool SpectralDevices::setAll_DM160(const QVariantMap& s)
@@ -230,7 +242,41 @@ bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
     return true;
 }
 
-void SpectralDevices::read_dm160()
+
+
+
+bool SpectralDevices::readAll_DM160()
 {
 
+
+    return true;
+}
+
+bool SpectralDevices::readAll_MS7504()
+{
+
+
+    return true;
+}
+
+bool SpectralDevices::readAll_HS101()
+{
+    QVariantMap fromCamera = hs101->readCCDParam();
+
+        // пишем только то, что пришло
+        for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
+            deviceS->setValue("HS101", it.key(), it.value());
+
+    return true;
+}
+
+bool SpectralDevices::readAllDevices()
+{
+    bool ok = false;
+
+    ok = readAll_HS101();
+    ok = readAll_DM160();
+    ok = readAll_MS7504();
+
+    return ok;
 }

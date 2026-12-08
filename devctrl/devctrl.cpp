@@ -152,6 +152,98 @@ void DevCtrl::readCFG()
 
 }
 
+QVariantMap DevCtrl::getDeviceParam()
+{
+    /*
+        //DM160
+        {"WL",  620.0},             GetWaveLength();
+        {"GR",    0},               GetWaveLength(); or GetTurretPos();
+        {"FLTR",     0},            GetFilter();
+        {"FLTRAUTO", false},        GetFilterControlState();
+        {"SHTR1",   false}          GetShutterState();
+
+    */
+
+    /*
+        {"WL",  500.0},             GetWaveLength();
+        {"GR",    0},               GetWaveLength(); or GetTurretPos();
+        {"FLTR",     0},            GetFilter();
+        {"FLTRAUTO", false},        GetFilterControlState();
+        {"SHTR1",   false},         GetShutterState();
+        {"SHTR2",   false},
+        {"INSLIT1",  0.0},          GetSlitWidth
+        {"OUTSLIT2", 0.0},
+        {"CURREXIT",  0},           GetMirrorPos();
+        {"SYNC",      false}        from ccd device!
+    */
+
+    /*
+
+    GetSlitWidth();
+
+
+
+    */
+    /*
+    GetShutterState();
+    GetSupportedDevicesCount
+
+
+    GetActiveDevice
+
+
+    GetDeviceName
+            GetDeviceError;
+            GetWaveLength;
+            GetDispersion;
+            GetWaveLengthByPixel
+            GetCentralWLByNullPixelWL;
+            GetWLPixelByCentralWL
+             GetSlitWidth
+
+             GetMirrorPos
+
+             GetMirrorPosName
+
+             GetTurretPos
+
+             GetTurretPosName
+
+             GetCurGratingParam
+            GetDevCtrlVersion
+
+             GetDigitPosValue
+            GetGratingMechanismCount
+
+             GetGratingMechanismName
+            GetFullDevCtrlVersion
+            GetFilterControlState
+            GetGratingsCount
+            GetCurGratingParamEx
+            GetWLInRangeEx
+            GetNumStepsEx
+            GetGratingInformation
+            SetTurnSlitControlMode
+            GetWLInRange
+            GetNumSteps
+            GetMinWLStep
+            GetDeviceInfo
+            GetConfigInfo
+            GetRange
+            GetMeasuredValue
+            GetFilterCaption
+            GetFilterNum
+            GetFilter
+            GetTurnSlit
+            GetDigitPosExCorrection
+            GetDigitPosExValue
+            GetMultiPosDev
+            GetLampState
+            GetDevicePurpose
+            */
+    return {};
+}
+
 bool DevCtrl::setWL(float wl, int grat, bool resgo)
 {
     float panel = 0;
