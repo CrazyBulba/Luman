@@ -48,6 +48,7 @@ private slots:
     void showLogWindow();
     void setAll_clicked();
     void init_clicked();
+    void onDeviceStateChanged(const QString& deviceName, const QVariantMap& settings);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
