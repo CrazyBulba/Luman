@@ -40,6 +40,7 @@ public:
     uint16_t ccdBuffer [1024];
 
     void setAll (const QString& device);
+    bool read(const QString& device);
 
 
 
