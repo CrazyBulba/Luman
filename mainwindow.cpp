@@ -26,6 +26,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->actionLog_window,&QAction::triggered,this, &MainWindow::showLogWindow);
     connect(ui->ACTION_READDEV, &QAction::triggered, this, &MainWindow::readAll);
 
+    connect(deviceState, &DeviceState::deviceChanged, this, &MainWindow::onDeviceStateChanged);
+
     parseWidgetSignals();
 
 
@@ -278,9 +280,41 @@ bool MainWindow::loadAll()
 
 void MainWindow::readAll()
 {
-    auto settingsDM160 = deviceState->deviceParamCurr("DM160");
-    auto settingsMS7504 = deviceState->deviceParamCurr("MS7504");
-    auto settingsCCD = deviceState->deviceParamCurr("HS101");
+    if (!deviceManager) return;
+    deviceManager->readAllDevices();
+}
+
+void MainWindow::onDeviceStateChanged(const QString& deviceName, const QVariantMap& settings)
+{
+    if (!ui) return;
+
+    QString prefix;
+    if (deviceName == "DM160")      prefix = "DM_CFG_";
+    else if (deviceName == "MS7504") prefix = "MS_CFG_";
+    else if (deviceName == "HS101")  prefix = "CCD1_CFG_";
+    else return;
+
+    for (auto it = settings.constBegin(); it != settings.constEnd(); ++it) {
+        const QString objName = prefix + it.key();
+        QWidget* w = findChild<QWidget*>(objName);
+        if (!w) continue;
+
+        w->blockSignals(true);
+        if (auto* sp = qobject_cast<QDoubleSpinBox*>(w))
+            sp->setValue(it.value().toDouble());
+        else if (auto* isp = qobject_cast<QSpinBox*>(w))
+            isp->setValue(it.value().toInt());
+        else if (auto* cb = qobject_cast<QComboBox*>(w))
+            cb->setCurrentIndex(it.value().toInt());
+        else if (auto* chk = qobject_cast<QCheckBox*>(w))
+            chk->setChecked(it.value().toBool());
+        else if (auto* le = qobject_cast<QLineEdit*>(w))
+            le->setText(it.value().toString());
+        else if (auto* pb = qobject_cast<QPushButton*>(w))
+            if (pb->isCheckable())
+                pb->setChecked(it.value().toBool());
+        w->blockSignals(false);
+    }
 }
 
 void MainWindow::on_startButton_clicked()
