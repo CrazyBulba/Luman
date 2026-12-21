@@ -31,6 +31,16 @@ signals:
     void logStr(const QString &str);
 
 private:
+    void log(const QString& msg) { emit logStr(msg); }
+    void logError(const QString& context) {
+        QString errStr;
+        if (GetLastError)
+            errStr = QString::fromLocal8Bit(GetLastError());
+        if (errStr.isEmpty())
+            errStr = "unknown";
+        log(QString("%1 → FAIL (%2)").arg(context, errStr));
+    }
+
     // ===== ABI function types =====
     using InitFn                 = bool     (__stdcall *)(const char* ipAddress);
     using GetDevCountFn          = long     (__stdcall *)(long* devCount);
