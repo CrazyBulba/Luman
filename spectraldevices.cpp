@@ -209,6 +209,27 @@ void SpectralDevices::setAll(const QString& device)
     deviceS->commit(device);
 }
 
+bool SpectralDevices::read(const QString& device)
+{
+    if (!deviceS)
+    {
+        qWarning() << "read: device settings storage is not set";
+        return false;
+    }
+
+    if (device == "DM160" || device.contains("DM160"))
+        return readAll_DM160();
+    else if (device == "MS7504" || device.contains("MS7504"))
+        return readAll_MS7504();
+    else if (device == "HS101" || device.contains("HS101") || device.contains("CCD"))
+        return readAll_HS101();
+    else
+    {
+        qWarning() << "read: unknown device" << device;
+        return false;
+    }
+}
+
 bool SpectralDevices::setAll_DM160(const QVariantMap& s)
 {
     if (!dm160)
