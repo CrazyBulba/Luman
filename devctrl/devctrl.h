@@ -47,7 +47,10 @@ private:
                               : QString("CMD %1 | %2").arg(cmd, details));
     }
     void logResult(const QString& cmd, bool ok) {
-        log(QString("%1 → %2").arg(cmd, ok ? "OK" : "FAIL"));
+        if (ok)
+            log(QString("%1 → OK").arg(cmd));
+        else
+            log(QString("%1 → FAIL (err=%2)").arg(cmd).arg(getDeviceError()));
     }
 
     // ===== ABI function types =====
