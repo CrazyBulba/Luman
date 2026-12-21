@@ -22,9 +22,9 @@ MainWindow::MainWindow(QWidget *parent)
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
-    connect(ui->button_InitLoad, &QPushButton::pressed,this,&MainWindow::loadAll);
+
     connect(ui->actionLog_window,&QAction::triggered,this, &MainWindow::showLogWindow);
-    connect(ui->actionREADDEV, &QAction::triggered, this, &MainWindow::readAll);
+    connect(ui->ACTION_READDEV, &QAction::triggered, this, &MainWindow::readAll);
 
     parseWidgetSignals();
 
@@ -275,8 +275,8 @@ bool MainWindow::loadAll()
 void MainWindow::readAll()
 {
     auto settingsDM160 = deviceState->deviceParamCurr("DM160");
-    auto settingsMS7504 = deviceState->deviceParamPrev("MS7504");
-    auto settingsCCD = deviceState->deviceParamPrev("HS101");
+    auto settingsMS7504 = deviceState->deviceParamCurr("MS7504");
+    auto settingsCCD = deviceState->deviceParamCurr("HS101");
 }
 
 void MainWindow::on_startButton_clicked()

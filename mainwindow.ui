@@ -85,20 +85,6 @@
            <layout class="QVBoxLayout" name="spectrViewer"/>
           </item>
           <item>
-           <widget class="QPushButton" name="button_InitLoad">
-            <property name="text">
-             <string>Init dll and Load devices</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="button_ReadAll">
-            <property name="text">
-             <string>Read all settings</string>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QLineEdit" name="lineEdit"/>
           </item>
           <item>
@@ -166,7 +152,7 @@
      <item>
       <widget class="QTabWidget" name="tabWidget_2">
        <property name="currentIndex">
-        <number>0</number>
+        <number>2</number>
        </property>
        <widget class="QWidget" name="tab">
         <attribute name="title">
@@ -521,6 +507,25 @@
         <string>DM160</string>
        </property>
        <layout class="QGridLayout" name="monoGrid">
+        <item row="2" column="1">
+         <widget class="QComboBox" name="DM_CFG_GR">
+          <item>
+           <property name="text">
+            <string>1200 lines/mm</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>600 lines/mm</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>300 lines/mm</string>
+           </property>
+          </item>
+         </widget>
+        </item>
         <item row="1" column="0">
          <widget class="QPushButton" name="DM_EVENT_RESGO">
           <property name="text">
@@ -528,34 +533,10 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="0">
-         <widget class="QLabel" name="monoPositionLabel">
-          <property name="text">
-           <string>Position:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="5" column="0" colspan="2">
-         <widget class="QPushButton" name="DM_CFG_SHTR1">
-          <property name="text">
-           <string>Shutter S1 is Open/Close</string>
-          </property>
-          <property name="checkable">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
         <item row="2" column="0">
          <widget class="QLabel" name="monoGratingLabel">
           <property name="text">
            <string>Grating:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QPushButton" name="DM_EVENT_GOTO">
-          <property name="text">
-           <string>Goto</string>
           </property>
          </widget>
         </item>
@@ -581,6 +562,29 @@
             <string>520 - 800 nm</string>
            </property>
           </item>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QDoubleSpinBox" name="DM_CFG_WL">
+          <property name="suffix">
+           <string> nm</string>
+          </property>
+          <property name="decimals">
+           <number>2</number>
+          </property>
+          <property name="maximum">
+           <double>2000.000000000000000</double>
+          </property>
+          <property name="value">
+           <double>620.000000000000000</double>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QPushButton" name="DM_EVENT_GOTO">
+          <property name="text">
+           <string>Goto</string>
+          </property>
          </widget>
         </item>
         <item row="3" column="0">
@@ -613,45 +617,27 @@
           </item>
          </layout>
         </item>
-        <item row="0" column="1">
-         <widget class="QDoubleSpinBox" name="DM_CFG_WL">
-          <property name="suffix">
-           <string> nm</string>
-          </property>
-          <property name="decimals">
-           <number>2</number>
-          </property>
-          <property name="maximum">
-           <double>2000.000000000000000</double>
-          </property>
-          <property name="value">
-           <double>620.000000000000000</double>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="1">
-         <widget class="QComboBox" name="DM_CFG_GR">
-          <item>
-           <property name="text">
-            <string>1200 lines/mm</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>600 lines/mm</string>
-           </property>
-          </item>
-          <item>
-           <property name="text">
-            <string>300 lines/mm</string>
-           </property>
-          </item>
-         </widget>
-        </item>
         <item row="6" column="0" colspan="2">
          <widget class="QPushButton" name="DM_ACTION_SETALL">
           <property name="text">
            <string>Set all</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="0" colspan="2">
+         <widget class="QPushButton" name="DM_CFG_SHTR1">
+          <property name="text">
+           <string>Shutter S1 is Open/Close</string>
+          </property>
+          <property name="checkable">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="0">
+         <widget class="QLabel" name="monoPositionLabel">
+          <property name="text">
+           <string>Position:</string>
           </property>
          </widget>
         </item>
@@ -1151,7 +1137,7 @@
     <bool>false</bool>
    </attribute>
    <addaction name="separator"/>
-   <addaction name="actionREADDEV"/>
+   <addaction name="ACTION_READDEV"/>
   </widget>
   <action name="actionNewProject">
    <property name="text">
@@ -1302,7 +1288,7 @@
     <string>Log window</string>
    </property>
   </action>
-  <action name="actionREADDEV">
+  <action name="ACTION_READDEV">
    <property name="text">
     <string>READDEV</string>
    </property>
