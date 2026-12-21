@@ -135,7 +135,7 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
     const bool ok = Init(ip.constData());
     if (!ok)
     {
-        logError("CCD Init " + ipAddress);
+        logError("CCD Init " + ipAddress, PSI_ACK_ERROR);
         return false;
     }
 
@@ -143,7 +143,7 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
     m_opened = (deviceId >= 0);
     if (!m_opened)
     {
-        logError("CCD OpenDevice");
+        logError("CCD OpenDevice", PSI_ACK_ERROR);
         return false;
     }
 
@@ -241,15 +241,17 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
     long lMode   = PSI_CCD_AMODE_LIMITED;
     long lFrameSize = 0;
 
-    if (SetAcqMode(deviceId, &lFrames, &lMode) != PSI_ACK_NO_ERROR)
+    long res = SetAcqMode(deviceId, &lFrames, &lMode);
+    if (res != PSI_ACK_NO_ERROR)
     {
-        logError("CCD SetAcqMode");
+        logError("CCD SetAcqMode", res);
         return false;
     }
 
-    if (StartWaitMeasure(deviceId, &lFrames, &lFrameSize) != PSI_ACK_NO_ERROR)
+    res = StartWaitMeasure(deviceId, &lFrames, &lFrameSize);
+    if (res != PSI_ACK_NO_ERROR)
     {
-        logError("CCD StartWaitMeasure");
+        logError("CCD StartWaitMeasure", res);
         return false;
     }
 
@@ -267,9 +269,10 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
         const long wordOffset = (lFrameSize * i) / 2;
         void* pFramePtr = &buffer[wordOffset];
         void* pDataOut = pFramePtr;
-        if (GetData(deviceId, i, regionToGet, bitsToGet, &pDataOut) != PSI_ACK_NO_ERROR)
+        res = GetData(deviceId, i, regionToGet, bitsToGet, &pDataOut);
+        if (res != PSI_ACK_NO_ERROR)
         {
-            logError(QString("CCD GetData frame %1").arg(i));
+            logError(QString("CCD GetData frame %1").arg(i), res);
             continue;
         }
 
