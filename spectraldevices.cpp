@@ -105,27 +105,27 @@ bool SpectralDevices::setCurrWL(QString deviceName, int wl)
     {
         if (!dm160)
             return false;
-        a = dm160->GetActiveDevice();
+        a = dm160->getActiveDevice();
         qDebug() << "Device type id: " << a;
-        ok = dm160->GetDeviceInfo(name,&id);
+        ok = dm160->getDeviceInfo(name, &id);
         if (ok)
         {
             qDebug() << "Device name: " << name << "; Device id: " << id;
         }
         else
         {
-            uint8_t err = dm160->GetDeviceError();
+            uint8_t err = dm160->getDeviceError();
             qDebug() << "Error: " << err;
         }
 
-        ok = dm160->GetConfigInfo(name,&snumber);
+        ok = dm160->getConfigInfo(name, &snumber);
         if (ok)
         {
             qDebug() << "Device name: " << name << "; Serial Number: " << snumber;
         }
         else
         {
-            uint8_t err = dm160->GetDeviceError();
+            uint8_t err = dm160->getDeviceError();
             qDebug() << "Error: " << err;
         }
     }
@@ -133,27 +133,27 @@ bool SpectralDevices::setCurrWL(QString deviceName, int wl)
     {
         if (!ms7504)
             return false;
-        a = ms7504->GetActiveDevice();
+        a = ms7504->getActiveDevice();
         qDebug() << "Device type id: " << a;
-        ok = ms7504->GetDeviceInfo(name,&id);
+        ok = ms7504->getDeviceInfo(name, &id);
         if (ok)
         {
             qDebug() << "Device name: " << name << "; Device id: " << id;
         }
         else
         {
-            uint8_t err = ms7504->GetDeviceError();
+            uint8_t err = ms7504->getDeviceError();
             qDebug() << "Error: " << err;
         }
 
-        ok = ms7504->GetConfigInfo(name,&snumber);
+        ok = ms7504->getConfigInfo(name, &snumber);
         if (ok)
         {
             qDebug() << "Device name: " << name << "; Serial Number: " << snumber;
         }
         else
         {
-            uint8_t err = ms7504->GetDeviceError();
+            uint8_t err = ms7504->getDeviceError();
             qDebug() << "Error: " << err;
         }
     }
@@ -166,11 +166,7 @@ bool SpectralDevices::setCurrWL(QString deviceName, int wl)
 void SpectralDevices::showWindow()
 {
     if (dm160)
-    {
-        dm160->ShowDeviceWindowEx(0);
-    }
-    else
-        return;
+        dm160->showDeviceWindowEx(0);
 }
 
 bool SpectralDevices::initCCD()

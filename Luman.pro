@@ -30,6 +30,7 @@ HEADERS += \
     devctrl/devctrl_GetIndex.h \
     devctrl/devctrl_constants.h \
     devicestate.h \
+    dllresolve.h \
     logwindow.h \
     mainwindow.h \
     spectraldevices.h \

@@ -18,118 +18,125 @@ DevCtrl::~DevCtrl()
 
 bool DevCtrl::loadDll(const QString& dllPath)
 {
-    m_lib.setFileName(dllPath);
-    if (!m_lib.load()) {
-        qWarning() << "Failed to load Devctrl:" << m_lib.errorString();
+    unload();
+
+    if (!m_loader.load(dllPath)) {
+        emit logStr(QString("Failed to load DevCtrl DLL: %1 (%2)").arg(dllPath, m_loader.errorString()));
+        qWarning() << "Failed to load DevCtrl:" << m_loader.errorString();
         return false;
     }
 
-#define RESOLVE(name) name = (name##Fn)m_lib.resolve(#name)
+    // Required symbols
+    InitDevice        = m_loader.required<InitDeviceFn>("InitDevice");
+    InitDeviceEx      = m_loader.required<InitDeviceExFn>("InitDeviceEx");
+    InitDeviceEx2     = m_loader.required<InitDeviceEx2Fn>("InitDeviceEx2");
+    FreeDevice        = m_loader.required<FreeDeviceFn>("FreeDevice");
+    IsOperationFinished = m_loader.required<IsOperationFinishedFn>("IsOperationFinished");
+    GetDeviceError    = m_loader.required<GetDeviceErrorFn>("GetDeviceError");
+    SetWaveLength     = m_loader.required<SetWaveLengthFn>("SetWaveLength");
+    GetWaveLength     = m_loader.required<GetWaveLengthFn>("GetWaveLength");
 
-    RESOLVE(InitDevice);
-    RESOLVE(InitDeviceEx);
-    RESOLVE(InitDeviceEx2);
-    RESOLVE(FreeDevice);
-    RESOLVE(InitInstrument);
-    RESOLVE(SetWaveLength);
-    RESOLVE(GetWaveLength);
-    RESOLVE(GetDispersion);
-    RESOLVE(GetMinWLStep);
-    RESOLVE(GetWLInRange);
-    RESOLVE(GetWLInRangeEx);
-    RESOLVE(OpenShutter);
-    RESOLVE(CloseShutter);
-    RESOLVE(GetShutterState);
-    RESOLVE(SetShutterMode);
-    RESOLVE(IsOperationFinished);
-    RESOLVE(GetDeviceError);
-    RESOLVE(CheckConnection);
-    RESOLVE(CheckDevice);
-    RESOLVE(GetActiveDevice);
-    RESOLVE(GetDeviceName);
-    RESOLVE(GetSupportedDevicesCount);
-    RESOLVE(GetDeviceInfo);
-    RESOLVE(GetConfigInfo);
-    RESOLVE(GetDevicePurpose);
-    RESOLVE(SetTurret);
-    RESOLVE(GetTurretPos);
-    RESOLVE(GetTurretPosName);
-    RESOLVE(GetCurGratingParam);
-    RESOLVE(GetCurGratingParamEx);
-    RESOLVE(GetGratingsCount);
-    RESOLVE(GetGratingInformation);
-    RESOLVE(IsEchelleGrating);
-    RESOLVE(SetResetGrating);
-    RESOLVE(SetFilter);
-    RESOLVE(SetFilterNum);
-    RESOLVE(GetFilter);
-    RESOLVE(GetFilterNum);
-    RESOLVE(GetFilterCaption);
-    RESOLVE(GetFilterControlState);
-    RESOLVE(SetFilterControl);
-    RESOLVE(SetMirror);
-    RESOLVE(GetMirrorPos);
-    RESOLVE(GetMirrorPosName);
-    RESOLVE(SetSlitWidth);
-    RESOLVE(GetSlitWidth);
-    RESOLVE(SetTurnSlit);
-    RESOLVE(GetTurnSlit);
-    RESOLVE(SetTurnSlitControlMode);
-    RESOLVE(GetTurnSlitControlMode);
-    RESOLVE(SetDigitPosValue);
-    RESOLVE(GetDigitPosValue);
-    RESOLVE(SetDigitPosExValue);
-    RESOLVE(GetDigitPosExValue);
-    RESOLVE(GetDigitPosExCorrection);
-    RESOLVE(SetMultiPosDev);
-    RESOLVE(GetMultiPosDev);
-    RESOLVE(MoveBySteps);
-    RESOLVE(GetNumSteps);
-    RESOLVE(GetNumStepsEx);
-    RESOLVE(StepByStep);
-    RESOLVE(SetReset);
-    RESOLVE(SetResetEx);
-    RESOLVE(SetPreviousPosition);
-    RESOLVE(MakeScan);
-    RESOLVE(QueryData);
-    RESOLVE(ReadBuffer);
-    RESOLVE(GetMeasuredValue);
-    RESOLVE(GetRange);
-    RESOLVE(GetDevCtrlVersion);
-    RESOLVE(GetFullDevCtrlVersion);
-    RESOLVE(SetPermissionMessageBox);
-    RESOLVE(WND_MSG_Register);
-    RESOLVE(ShowDeviceWindow);
-    RESOLVE(ShowDeviceWindowEx);
-    RESOLVE(SetParentControl);
-    RESOLVE(LockPanels);
-    RESOLVE(MoveDeviceEnabled);
-    RESOLVE(ShowConfig);
-    RESOLVE(SendByteToCOM);
-    RESOLVE(GetSubDevicesCount);
-    RESOLVE(GetGratingMechanismCount);
-    RESOLVE(GetGratingMechanismName);
-    RESOLVE(GetLampState);
-    RESOLVE(SetState);
-    RESOLVE(SetInfoType);
+    // Optional symbols (depend on device/driver version)
+    InitInstrument          = m_loader.optional<InitInstrumentFn>("InitInstrument");
+    GetDispersion           = m_loader.optional<GetDispersionFn>("GetDispersion");
+    GetMinWLStep            = m_loader.optional<GetMinWLStepFn>("GetMinWLStep");
+    GetWLInRange            = m_loader.optional<GetWLInRangeFn>("GetWLInRange");
+    GetWLInRangeEx          = m_loader.optional<GetWLInRangeExFn>("GetWLInRangeEx");
+    OpenShutter             = m_loader.optional<OpenShutterFn>("OpenShutter");
+    CloseShutter            = m_loader.optional<CloseShutterFn>("CloseShutter");
+    GetShutterState         = m_loader.optional<GetShutterStateFn>("GetShutterState");
+    SetShutterMode          = m_loader.optional<SetShutterModeFn>("SetShutterMode");
+    CheckConnection         = m_loader.optional<CheckConnectionFn>("CheckConnection");
+    CheckDevice             = m_loader.optional<CheckDeviceFn>("CheckDevice");
+    GetActiveDevice         = m_loader.optional<GetActiveDeviceFn>("GetActiveDevice");
+    GetDeviceName           = m_loader.optional<GetDeviceNameFn>("GetDeviceName");
+    GetSupportedDevicesCount= m_loader.optional<GetSupportedDevicesCountFn>("GetSupportedDevicesCount");
+    GetDeviceInfo           = m_loader.optional<GetDeviceInfoFn>("GetDeviceInfo");
+    GetConfigInfo           = m_loader.optional<GetConfigInfoFn>("GetConfigInfo");
+    GetDevicePurpose        = m_loader.optional<GetDevicePurposeFn>("GetDevicePurpose");
+    SetTurret               = m_loader.optional<SetTurretFn>("SetTurret");
+    GetTurretPos            = m_loader.optional<GetTurretPosFn>("GetTurretPos");
+    GetTurretPosName        = m_loader.optional<GetTurretPosNameFn>("GetTurretPosName");
+    GetCurGratingParam      = m_loader.optional<GetCurGratingParamFn>("GetCurGratingParam");
+    GetCurGratingParamEx    = m_loader.optional<GetCurGratingParamExFn>("GetCurGratingParamEx");
+    GetGratingsCount        = m_loader.optional<GetGratingsCountFn>("GetGratingsCount");
+    GetGratingInformation   = m_loader.optional<GetGratingInformationFn>("GetGratingInformation");
+    IsEchelleGrating        = m_loader.optional<IsEchelleGratingFn>("IsEchelleGrating");
+    SetResetGrating         = m_loader.optional<SetResetGratingFn>("SetResetGrating");
+    SetFilter               = m_loader.optional<SetFilterFn>("SetFilter");
+    SetFilterNum            = m_loader.optional<SetFilterNumFn>("SetFilterNum");
+    GetFilter               = m_loader.optional<GetFilterFn>("GetFilter");
+    GetFilterNum            = m_loader.optional<GetFilterNumFn>("GetFilterNum");
+    GetFilterCaption        = m_loader.optional<GetFilterCaptionFn>("GetFilterCaption");
+    GetFilterControlState   = m_loader.optional<GetFilterControlStateFn>("GetFilterControlState");
+    SetFilterControl        = m_loader.optional<SetFilterControlFn>("SetFilterControl");
+    SetMirror               = m_loader.optional<SetMirrorFn>("SetMirror");
+    GetMirrorPos            = m_loader.optional<GetMirrorPosFn>("GetMirrorPos");
+    GetMirrorPosName        = m_loader.optional<GetMirrorPosNameFn>("GetMirrorPosName");
+    SetSlitWidth            = m_loader.optional<SetSlitWidthFn>("SetSlitWidth");
+    GetSlitWidth            = m_loader.optional<GetSlitWidthFn>("GetSlitWidth");
+    SetTurnSlit             = m_loader.optional<SetTurnSlitFn>("SetTurnSlit");
+    GetTurnSlit             = m_loader.optional<GetTurnSlitFn>("GetTurnSlit");
+    SetTurnSlitControlMode  = m_loader.optional<SetTurnSlitControlModeFn>("SetTurnSlitControlMode");
+    GetTurnSlitControlMode  = m_loader.optional<GetTurnSlitControlModeFn>("GetTurnSlitControlMode");
+    SetDigitPosValue        = m_loader.optional<SetDigitPosValueFn>("SetDigitPosValue");
+    GetDigitPosValue        = m_loader.optional<GetDigitPosValueFn>("GetDigitPosValue");
+    SetDigitPosExValue      = m_loader.optional<SetDigitPosExValueFn>("SetDigitPosExValue");
+    GetDigitPosExValue      = m_loader.optional<GetDigitPosExValueFn>("GetDigitPosExValue");
+    GetDigitPosExCorrection = m_loader.optional<GetDigitPosExCorrectionFn>("GetDigitPosExCorrection");
+    SetMultiPosDev          = m_loader.optional<SetMultiPosDevFn>("SetMultiPosDev");
+    GetMultiPosDev          = m_loader.optional<GetMultiPosDevFn>("GetMultiPosDev");
+    MoveBySteps             = m_loader.optional<MoveByStepsFn>("MoveBySteps");
+    GetNumSteps             = m_loader.optional<GetNumStepsFn>("GetNumSteps");
+    GetNumStepsEx           = m_loader.optional<GetNumStepsExFn>("GetNumStepsEx");
+    StepByStep              = m_loader.optional<StepByStepFn>("StepByStep");
+    SetReset                = m_loader.optional<SetResetFn>("SetReset");
+    SetResetEx              = m_loader.optional<SetResetExFn>("SetResetEx");
+    SetPreviousPosition     = m_loader.optional<SetPreviousPositionFn>("SetPreviousPosition");
+    MakeScan                = m_loader.optional<MakeScanFn>("MakeScan");
+    QueryData               = m_loader.optional<QueryDataFn>("QueryData");
+    ReadBuffer              = m_loader.optional<ReadBufferFn>("ReadBuffer");
+    GetMeasuredValue        = m_loader.optional<GetMeasuredValueFn>("GetMeasuredValue");
+    GetRange                = m_loader.optional<GetRangeFn>("GetRange");
+    GetDevCtrlVersion       = m_loader.optional<GetDevCtrlVersionFn>("GetDevCtrlVersion");
+    GetFullDevCtrlVersion   = m_loader.optional<GetFullDevCtrlVersionFn>("GetFullDevCtrlVersion");
+    SetPermissionMessageBox = m_loader.optional<SetPermissionMessageBoxFn>("SetPermissionMessageBox");
+    WND_MSG_Register        = m_loader.optional<WND_MSG_RegisterFn>("WND_MSG_Register");
+    ShowDeviceWindow        = m_loader.optional<ShowDeviceWindowFn>("ShowDeviceWindow");
+    ShowDeviceWindowEx      = m_loader.optional<ShowDeviceWindowExFn>("ShowDeviceWindowEx");
+    SetParentControl        = m_loader.optional<SetParentControlFn>("SetParentControl");
+    LockPanels              = m_loader.optional<LockPanelsFn>("LockPanels");
+    MoveDeviceEnabled       = m_loader.optional<MoveDeviceEnabledFn>("MoveDeviceEnabled");
+    ShowConfig              = m_loader.optional<ShowConfigFn>("ShowConfig");
+    SendByteToCOM           = m_loader.optional<SendByteToCOMFn>("SendByteToCOM");
+    GetSubDevicesCount      = m_loader.optional<GetSubDevicesCountFn>("GetSubDevicesCount");
+    GetGratingMechanismCount= m_loader.optional<GetGratingMechanismCountFn>("GetGratingMechanismCount");
+    GetGratingMechanismName = m_loader.optional<GetGratingMechanismNameFn>("GetGratingMechanismName");
+    GetLampState            = m_loader.optional<GetLampStateFn>("GetLampState");
+    SetState                = m_loader.optional<SetStateFn>("SetState");
+    SetInfoType             = m_loader.optional<SetInfoTypeFn>("SetInfoType");
 
-#undef RESOLVE
-
-    if (!InitDeviceEx2 || !FreeDevice || !SetWaveLength || !GetWaveLength || !IsOperationFinished) {
-        qWarning() << "Critical DevCtrl functions missing";
+    if (m_loader.hasMissingSymbols()) {
+        const QString missing = m_loader.missingSymbols().join(", ");
+        emit logStr(QString("DevCtrl DLL missing required symbols: %1").arg(missing));
+        qWarning() << "DevCtrl missing required symbols:" << missing;
         unload();
         return false;
     }
-    bool status = false;
-    int fullDevCtrlVer[4] = {0,0,0,0,};
-    status = GetFullDevCtrlVersion(nullptr, &fullDevCtrlVer[0], &fullDevCtrlVer[1], &fullDevCtrlVer[2], &fullDevCtrlVer[3]);
-    if (status)
-    {
-        qDebug() << "Major " << fullDevCtrlVer[0] << " Minor" << fullDevCtrlVer[1] << " Release" << fullDevCtrlVer[2] <<" Build" << fullDevCtrlVer[3];
-        qDebug() << "Dll loaded succes";
+
+    if (GetFullDevCtrlVersion) {
+        int fullDevCtrlVer[4] = {0, 0, 0, 0};
+        if (GetFullDevCtrlVersion(nullptr, &fullDevCtrlVer[0], &fullDevCtrlVer[1], &fullDevCtrlVer[2], &fullDevCtrlVer[3])) {
+            const QString ver = QString("DevCtrl version %1.%2.%3.%4")
+                                    .arg(fullDevCtrlVer[0]).arg(fullDevCtrlVer[1])
+                                    .arg(fullDevCtrlVer[2]).arg(fullDevCtrlVer[3]);
+            qDebug() << ver;
+            emit logStr(ver);
+        }
     }
 
-    return status;
+    qDebug() << "DevCtrl DLL loaded:" << dllPath;
+    return true;
 }
 
 bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, bool showWindow)
@@ -139,7 +146,7 @@ bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, 
         FreeDevice();
     m_deviceInitialized = false;
 
-    QString fullPath = QDir::toNativeSeparators(
+    const QString fullPath = QDir::toNativeSeparators(
         QCoreApplication::applicationDirPath() + "/Devctrl_" + deviceName + ".dll");
 
     if (!loadDll(fullPath))
@@ -147,55 +154,139 @@ bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, 
 
     if (!InitDeviceEx2) {
         qWarning() << "InitDeviceEx2 is not available in" << fullPath;
+        emit logStr("InitDeviceEx2 is not available in " + fullPath);
         unload();
         return false;
     }
 
     m_deviceInitialized = InitDeviceEx2(hwnd, &comPort, nullptr, showWindow);
+    if (!m_deviceInitialized)
+        emit logStr(QString("InitDeviceEx2 failed for %1 on COM%2").arg(deviceName).arg(comPort));
     return m_deviceInitialized;
 }
 
 void DevCtrl::unload()
 {
-    if (m_lib.isLoaded())
-        m_lib.unload();
-}
+    // Сбрасываем указатели, чтобы не осталось висячих вызовов после выгрузки DLL.
+    InitDevice = nullptr;
+    InitDeviceEx = nullptr;
+    InitDeviceEx2 = nullptr;
+    FreeDevice = nullptr;
+    InitInstrument = nullptr;
+    SetWaveLength = nullptr;
+    GetWaveLength = nullptr;
+    GetDispersion = nullptr;
+    GetMinWLStep = nullptr;
+    GetWLInRange = nullptr;
+    GetWLInRangeEx = nullptr;
+    OpenShutter = nullptr;
+    CloseShutter = nullptr;
+    GetShutterState = nullptr;
+    SetShutterMode = nullptr;
+    IsOperationFinished = nullptr;
+    GetDeviceError = nullptr;
+    CheckConnection = nullptr;
+    CheckDevice = nullptr;
+    GetActiveDevice = nullptr;
+    GetDeviceName = nullptr;
+    GetSupportedDevicesCount = nullptr;
+    GetDeviceInfo = nullptr;
+    GetConfigInfo = nullptr;
+    GetDevicePurpose = nullptr;
+    SetTurret = nullptr;
+    GetTurretPos = nullptr;
+    GetTurretPosName = nullptr;
+    GetCurGratingParam = nullptr;
+    GetCurGratingParamEx = nullptr;
+    GetGratingsCount = nullptr;
+    GetGratingInformation = nullptr;
+    IsEchelleGrating = nullptr;
+    SetResetGrating = nullptr;
+    SetFilter = nullptr;
+    SetFilterNum = nullptr;
+    GetFilter = nullptr;
+    GetFilterNum = nullptr;
+    GetFilterCaption = nullptr;
+    GetFilterControlState = nullptr;
+    SetFilterControl = nullptr;
+    SetMirror = nullptr;
+    GetMirrorPos = nullptr;
+    GetMirrorPosName = nullptr;
+    SetSlitWidth = nullptr;
+    GetSlitWidth = nullptr;
+    SetTurnSlit = nullptr;
+    GetTurnSlit = nullptr;
+    SetTurnSlitControlMode = nullptr;
+    GetTurnSlitControlMode = nullptr;
+    SetDigitPosValue = nullptr;
+    GetDigitPosValue = nullptr;
+    SetDigitPosExValue = nullptr;
+    GetDigitPosExValue = nullptr;
+    GetDigitPosExCorrection = nullptr;
+    SetMultiPosDev = nullptr;
+    GetMultiPosDev = nullptr;
+    MoveBySteps = nullptr;
+    GetNumSteps = nullptr;
+    GetNumStepsEx = nullptr;
+    StepByStep = nullptr;
+    SetReset = nullptr;
+    SetResetEx = nullptr;
+    SetPreviousPosition = nullptr;
+    MakeScan = nullptr;
+    QueryData = nullptr;
+    ReadBuffer = nullptr;
+    GetMeasuredValue = nullptr;
+    GetRange = nullptr;
+    GetDevCtrlVersion = nullptr;
+    GetFullDevCtrlVersion = nullptr;
+    SetPermissionMessageBox = nullptr;
+    WND_MSG_Register = nullptr;
+    ShowDeviceWindow = nullptr;
+    ShowDeviceWindowEx = nullptr;
+    SetParentControl = nullptr;
+    LockPanels = nullptr;
+    MoveDeviceEnabled = nullptr;
+    ShowConfig = nullptr;
+    SendByteToCOM = nullptr;
+    GetSubDevicesCount = nullptr;
+    GetGratingMechanismCount = nullptr;
+    GetGratingMechanismName = nullptr;
+    GetLampState = nullptr;
+    SetState = nullptr;
+    SetInfoType = nullptr;
 
-void DevCtrl::readCFG()
-{
-
+    m_loader.unload();
 }
 
 QVariantMap DevCtrl::getSpectrDeviceCfg()
 {
     QVariantMap cfg;
-    long filtrNum;
-    long lNumGrating;
-    long mirrorPos;
-    float slLengthWave;
-    float slWidth1;
-    float slWidth2;
-    uint8_t filterMode;
-    uint8_t shutterState;
+    long filtrNum = 0;
+    long lNumGrating = 0;
+    long mirrorPos = 0;
+    float slLengthWave = 0.0f;
+    float slWidth1 = 0.0f;
+    float slWidth2 = 0.0f;
+    uint8_t filterMode = 0;
+    uint8_t shutterState = 0;
 
-    GetTurretPos(PANEL_TURRET1,&lNumGrating);
-    GetWaveLength(lNumGrating,&slLengthWave);
-    GetFilter(PANEL_FILTER1,&filtrNum);
-    filterMode = GetFilterControlState(PANEL_FILTER1);
-    shutterState = GetShutterState(PANEL_SHUTTER1);
-    GetSlitWidth(PANEL_SLIT1,&slWidth1);
-    GetSlitWidth(PANEL_SLIT2,&slWidth2);
-    GetMirrorPos(PANEL_MIRROR1,&mirrorPos);
+    if (GetTurretPos)      GetTurretPos(PANEL_TURRET1, &lNumGrating);
+    if (GetWaveLength)     GetWaveLength(lNumGrating, &slLengthWave);
+    if (GetFilter)         GetFilter(PANEL_FILTER1, &filtrNum);
+    if (GetFilterControlState) filterMode = GetFilterControlState(PANEL_FILTER1);
+    if (GetShutterState)   shutterState = GetShutterState(PANEL_SHUTTER1);
+    if (GetSlitWidth)      GetSlitWidth(PANEL_SLIT1, &slWidth1);
+    if (GetSlitWidth)      GetSlitWidth(PANEL_SLIT2, &slWidth2);
+    if (GetMirrorPos)      GetMirrorPos(PANEL_MIRROR1, &mirrorPos);
 
-
-    cfg["WL"]               = slLengthWave;
-    cfg["GR"]               = getGrattingIndex(lNumGrating);
-    cfg["FLTR"]             = getFiltrIndex(filtrNum);
-    cfg["FLTRAUTO"]         = filterMode;
-    cfg["SHTR1"]            = shutterState;
-    cfg["SLIT1"]            = slWidth1;
-    cfg["SLIT2"]            = slWidth2;
-    cfg["CURREXIT"]         = getMirrorIndex(mirrorPos);
+    cfg["WL"]        = slLengthWave;
+    cfg["GR"]        = getGrattingIndex(lNumGrating);
+    cfg["FLTR"]      = getFiltrIndex(filtrNum);
+    cfg["FLTRAUTO"]  = filterMode;
+    cfg["SHTR1"]     = shutterState;
+    cfg["SLIT1"]     = slWidth1;
+    cfg["SLIT2"]     = slWidth2;
+    cfg["CURREXIT"]  = getMirrorIndex(mirrorPos);
 
     return cfg;
 }
@@ -205,20 +296,13 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
     float panel = 0;
     switch (grat)
     {
-    case 0:
-        panel = PANEL_GRATING1;
-        break;
-    case 1:
-        panel = PANEL_GRATING2;
-        break;
-    case 2:
-        panel = PANEL_GRATING3;
-        break;
-    case 3:
-        panel = PANEL_GRATING4;
-        break;
+    case 0: panel = PANEL_GRATING1; break;
+    case 1: panel = PANEL_GRATING2; break;
+    case 2: panel = PANEL_GRATING3; break;
+    case 3: panel = PANEL_GRATING4; break;
     default:
-        break;
+        qWarning() << "setWL: unknown grating index" << grat;
+        return false;
     }
 
     if (!SetWaveLength) {
@@ -226,11 +310,11 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
         return false;
     }
 
-    SetWaveLength(panel, wl, resgo);
+    const bool ok = SetWaveLength(panel, wl, resgo);
     //TODO: расчитывать примерное время поворота решетки с учетом ее скорости и количеству шагов
     //или GetTurretPos() - но вряд ли будет воркать
     waitForDevice(60000);
-    return true;
+    return ok;
 }
 
 bool DevCtrl::setFilter(int filterIdx, int pos)
@@ -242,11 +326,15 @@ bool DevCtrl::setFilter(int filterIdx, int pos)
     case 1: panel = PANEL_FILTER2; break;
     case 2: panel = PANEL_FILTER3; break;
     case 3: panel = PANEL_FILTER4; break;
-    default: break;
+    default:
+        qWarning() << "setFilter: unknown filter index" << filterIdx;
+        return false;
     }
-    if (SetFilter)
-        return SetFilter(panel, pos);
-    return false;
+    if (!SetFilter) {
+        qWarning() << "SetFilter is not available";
+        return false;
+    }
+    return SetFilter(panel, pos);
 }
 
 bool DevCtrl::setFilterAuto(int filterIdx, bool autoMode)
@@ -256,14 +344,16 @@ bool DevCtrl::setFilterAuto(int filterIdx, bool autoMode)
     {
     case 0: panel = PANEL_FILTER1; break;
     case 1: panel = PANEL_FILTER2; break;
-    default: break;
+    default:
+        qWarning() << "setFilterAuto: unknown filter index" << filterIdx;
+        return false;
     }
-    if (SetFilterControl)
-    {
-        SetFilterControl(panel, autoMode ? FC_AUTO : FC_MANUAL);
-        return true;
+    if (!SetFilterControl) {
+        qWarning() << "SetFilterControl is not available";
+        return false;
     }
-    return false;
+    SetFilterControl(panel, autoMode ? FC_AUTO : FC_MANUAL);
+    return true;
 }
 
 bool DevCtrl::setShutter(int shutterIdx, bool open)
@@ -275,13 +365,16 @@ bool DevCtrl::setShutter(int shutterIdx, bool open)
     case 1: panel = PANEL_SHUTTER2; break;
     case 2: panel = PANEL_SHUTTER3; break;
     case 3: panel = PANEL_SHUTTER4; break;
-    default: break;
+    default:
+        qWarning() << "setShutter: unknown shutter index" << shutterIdx;
+        return false;
     }
-    if (open && OpenShutter)
+    if (open) {
+        if (!OpenShutter) { qWarning() << "OpenShutter is not available"; return false; }
         return OpenShutter(panel, true);
-    else if (!open && CloseShutter)
-        return CloseShutter(panel, true);
-    return false;
+    }
+    if (!CloseShutter) { qWarning() << "CloseShutter is not available"; return false; }
+    return CloseShutter(panel, true);
 }
 
 bool DevCtrl::setSlitWidth(int slitIdx, float width)
@@ -293,11 +386,15 @@ bool DevCtrl::setSlitWidth(int slitIdx, float width)
     case 1: panel = PANEL_SLIT2; break;
     case 2: panel = PANEL_SLIT3; break;
     case 3: panel = PANEL_SLIT4; break;
-    default: break;
+    default:
+        qWarning() << "setSlitWidth: unknown slit index" << slitIdx;
+        return false;
     }
-    if (SetSlitWidth)
-        return SetSlitWidth(panel, width);
-    return false;
+    if (!SetSlitWidth) {
+        qWarning() << "SetSlitWidth is not available";
+        return false;
+    }
+    return SetSlitWidth(panel, width);
 }
 
 bool DevCtrl::setMirror(int mirrorIdx, int pos)
@@ -309,11 +406,15 @@ bool DevCtrl::setMirror(int mirrorIdx, int pos)
     case 1: panel = PANEL_MIRROR2; break;
     case 2: panel = PANEL_MIRROR3; break;
     case 3: panel = PANEL_MIRROR4; break;
-    default: break;
+    default:
+        qWarning() << "setMirror: unknown mirror index" << mirrorIdx;
+        return false;
     }
-    if (SetMirror)
-        return SetMirror(panel, pos);
-    return false;
+    if (!SetMirror) {
+        qWarning() << "SetMirror is not available";
+        return false;
+    }
+    return SetMirror(panel, pos);
 }
 
 bool DevCtrl::waitForDevice(int timeoutMs)
@@ -331,7 +432,34 @@ bool DevCtrl::waitForDevice(int timeoutMs)
             return true;
         QThread::msleep(50);
     }
-    qDebug() << "waitForDevice timeout";
+    qWarning() << "waitForDevice timeout";
     return false;
 }
 
+int DevCtrl::getActiveDevice()
+{
+    return GetActiveDevice ? GetActiveDevice() : -1;
+}
+
+bool DevCtrl::getDeviceInfo(char* name, unsigned long* id)
+{
+    return GetDeviceInfo ? GetDeviceInfo(name, id) : false;
+}
+
+bool DevCtrl::getConfigInfo(char* name, long* sn)
+{
+    return GetConfigInfo ? GetConfigInfo(name, sn) : false;
+}
+
+uint8_t DevCtrl::getDeviceError()
+{
+    return GetDeviceError ? GetDeviceError() : 0;
+}
+
+void DevCtrl::showDeviceWindowEx(int64_t panel)
+{
+    if (ShowDeviceWindowEx)
+        ShowDeviceWindowEx(panel);
+    else
+        qWarning() << "ShowDeviceWindowEx is not available";
+}

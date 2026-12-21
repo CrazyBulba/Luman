@@ -1,165 +1,176 @@
 #ifndef DEVCTRL_H
 #define DEVCTRL_H
 
-
 #pragma once
 #include <windows.h>
 #include <cstdint>
+#include <QObject>
 #include <QString>
-#include <QLibrary>
+#include <QVariantMap>
+#include "dllresolve.h"
 
 class DevCtrl : public QObject
 {
     Q_OBJECT
 public:
-
-
-
     ~DevCtrl();
 
-    bool loadDevice (HWND hwnd, uint8_t comPort, const QString& cfgPath, bool showWindow);
+    bool loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, bool showWindow);
     void unload();
-    void readCFG();
+    bool isLoaded() const { return m_loader.isLoaded(); }
 
     QVariantMap getSpectrDeviceCfg();
 
-    // ===== Инициализация =====
-    using InitDeviceFn          = bool (__stdcall *)(HWND);
-    using InitDeviceExFn        = bool (__stdcall *)(HWND, uint8_t*, const char*);
-    using InitDeviceEx2Fn       = bool (__stdcall *)(HWND, uint8_t*, const char*, bool);
-    using FreeDeviceFn          = void (__stdcall *)();
-    using InitInstrumentFn      = bool (__stdcall *)();
+    // High-level device operations
+    bool setWL(float wl, int grat, bool resgo);
+    bool setFilter(int filterIdx, int pos);
+    bool setFilterAuto(int filterIdx, bool autoMode);
+    bool setShutter(int shutterIdx, bool open);
+    bool setSlitWidth(int slitIdx, float width);
+    bool setMirror(int mirrorIdx, int pos);
+    bool waitForDevice(int timeoutMs);
 
-    // ===== Длина волны / дисперсия =====
-    using SetWaveLengthFn       = bool (__stdcall *)(long, float, bool);
-    using GetWaveLengthFn       = bool (__stdcall *)(long, float*);
-    using GetDispersionFn       = bool (__stdcall *)(long, float*);
-    using GetMinWLStepFn        = bool (__stdcall *)(long, float*);
-    using GetWLInRangeFn        = bool (__stdcall *)(long, float, float*, float*);
-    using GetWLInRangeExFn      = bool (__stdcall *)(long, float, float*, float*);
+    // Device info / diagnostics
+    int getActiveDevice();
+    bool getDeviceInfo(char* name, unsigned long* id);
+    bool getConfigInfo(char* name, long* sn);
+    uint8_t getDeviceError();
+    void showDeviceWindowEx(int64_t panel);
 
-    // ===== Затвор =====
-    //PANEL_SHUTTER1...PANEL_SHUTTER4
-    using OpenShutterFn         = bool (__stdcall *)(long, bool);
-    using CloseShutterFn        = bool (__stdcall *)(long, bool);
-    using GetShutterStateFn     = uint8_t (__stdcall *)(long);
-    using SetShutterModeFn      = bool (__stdcall *)(long, bool);
+signals:
+    void logStr(const QString &str);
 
-    // ===== Состояние / ошибки =====
-    using IsOperationFinishedFn = bool (__stdcall *)();
-    using GetDeviceErrorFn      = uint8_t (__stdcall *)();
-    using CheckConnectionFn     = bool (__stdcall *)();
-    using CheckDeviceFn         = bool (__stdcall *)();
+private:
+    // ===== ABI function types =====
+    using InitDeviceFn              = bool (__stdcall *)(HWND);
+    using InitDeviceExFn            = bool (__stdcall *)(HWND, uint8_t*, const char*);
+    using InitDeviceEx2Fn           = bool (__stdcall *)(HWND, uint8_t*, const char*, bool);
+    using FreeDeviceFn              = void (__stdcall *)();
+    using InitInstrumentFn          = bool (__stdcall *)();
 
-    // ===== Устройство =====
-    using GetActiveDeviceFn     = int (__stdcall *)();
-    using GetDeviceNameFn       = void (__stdcall *)(int, char*);
-    using GetSupportedDevicesCountFn = int (__stdcall *)();
-    using GetDeviceInfoFn       = bool (__stdcall *)(char*, unsigned long*);
-    using GetConfigInfoFn       = bool (__stdcall *)(char*, long*);
-    using GetDevicePurposeFn    = int (__stdcall *)();
+    using SetWaveLengthFn           = bool (__stdcall *)(long, float, bool);
+    using GetWaveLengthFn           = bool (__stdcall *)(long, float*);
+    using GetDispersionFn           = bool (__stdcall *)(long, float*);
+    using GetMinWLStepFn            = bool (__stdcall *)(long, float*);
+    using GetWLInRangeFn            = bool (__stdcall *)(long, float, float*, float*);
+    using GetWLInRangeExFn          = bool (__stdcall *)(long, float, float*, float*);
 
-    // ===== Решётки / турель =====
-    using SetTurretFn           = bool (__stdcall *)(long, long);
-    using GetTurretPosFn        = bool (__stdcall *)(long, long*);
-    using GetTurretPosNameFn    = bool (__stdcall *)(long, long, char*);
-    using GetCurGratingParamFn  = bool (__stdcall *)(long, int*, int*);
-    using GetCurGratingParamExFn= bool (__stdcall *)(int, int*, int*);
-    using GetGratingsCountFn    = int (__stdcall *)(long);
-    using GetGratingInformationFn = bool (__stdcall *)(long, int, int*, int*, float*);
-    using IsEchelleGratingFn    = bool (__stdcall *)(long);
-    using SetResetGratingFn     = bool (__stdcall *)(long);
+    using OpenShutterFn             = bool (__stdcall *)(long, bool);
+    using CloseShutterFn            = bool (__stdcall *)(long, bool);
+    using GetShutterStateFn         = uint8_t (__stdcall *)(long);
+    using SetShutterModeFn          = bool (__stdcall *)(long, bool);
 
-    // ===== Фильтры =====
-    using SetFilterFn           = bool (__stdcall *)(long, long);
-    using SetFilterNumFn        = bool (__stdcall *)(long, long);
-    using GetFilterFn           = bool (__stdcall *)(long, long*);
-    using GetFilterNumFn        = bool (__stdcall *)(long, long*);
-    using GetFilterCaptionFn    = bool (__stdcall *)(long, long, char*);
-    using GetFilterControlStateFn = uint8_t (__stdcall *)(long);
-    using SetFilterControlFn    = void (__stdcall *)(long, uint8_t);
+    using IsOperationFinishedFn     = bool (__stdcall *)();
+    using GetDeviceErrorFn          = uint8_t (__stdcall *)();
+    using CheckConnectionFn         = bool (__stdcall *)();
+    using CheckDeviceFn             = bool (__stdcall *)();
 
-    // ===== Зеркала / щели =====
-    using SetMirrorFn           = bool (__stdcall *)(long, long);
-    using GetMirrorPosFn        = bool (__stdcall *)(long, long*);
-    using GetMirrorPosNameFn    = bool (__stdcall *)(long, long, char*);
-    using SetSlitWidthFn        = bool (__stdcall *)(long, float);
-    using GetSlitWidthFn        = bool (__stdcall *)(long, float*);
-    using SetTurnSlitFn         = bool (__stdcall *)(long, float);
-    using GetTurnSlitFn         = bool (__stdcall *)(long, float*);
-    using SetTurnSlitControlModeFn = bool (__stdcall *)(long, bool);
-    using GetTurnSlitControlModeFn = bool (__stdcall *)(long, bool*);
+    using GetActiveDeviceFn         = int (__stdcall *)();
+    using GetDeviceNameFn           = void (__stdcall *)(int, char*);
+    using GetSupportedDevicesCountFn= int (__stdcall *)();
+    using GetDeviceInfoFn           = bool (__stdcall *)(char*, unsigned long*);
+    using GetConfigInfoFn           = bool (__stdcall *)(char*, long*);
+    using GetDevicePurposeFn        = int (__stdcall *)();
 
-    // ===== DigitPos / MultiPos =====
-    using SetDigitPosValueFn    = bool (__stdcall *)(int64_t, float);
-    using GetDigitPosValueFn    = bool (__stdcall *)(int64_t, float*);
-    using SetDigitPosExValueFn  = bool (__stdcall *)(int64_t, float);
-    using GetDigitPosExValueFn  = bool (__stdcall *)(int64_t, float*);
+    using SetTurretFn               = bool (__stdcall *)(long, long);
+    using GetTurretPosFn            = bool (__stdcall *)(long, long*);
+    using GetTurretPosNameFn        = bool (__stdcall *)(long, long, char*);
+    using GetCurGratingParamFn      = bool (__stdcall *)(long, int*, int*);
+    using GetCurGratingParamExFn    = bool (__stdcall *)(int, int*, int*);
+    using GetGratingsCountFn        = int (__stdcall *)(long);
+    using GetGratingInformationFn   = bool (__stdcall *)(long, int, int*, int*, float*);
+    using IsEchelleGratingFn        = bool (__stdcall *)(long);
+    using SetResetGratingFn         = bool (__stdcall *)(long);
+
+    using SetFilterFn               = bool (__stdcall *)(long, long);
+    using SetFilterNumFn            = bool (__stdcall *)(long, long);
+    using GetFilterFn               = bool (__stdcall *)(long, long*);
+    using GetFilterNumFn            = bool (__stdcall *)(long, long*);
+    using GetFilterCaptionFn        = bool (__stdcall *)(long, long, char*);
+    using GetFilterControlStateFn   = uint8_t (__stdcall *)(long);
+    using SetFilterControlFn        = void (__stdcall *)(long, uint8_t);
+
+    using SetMirrorFn               = bool (__stdcall *)(long, long);
+    using GetMirrorPosFn            = bool (__stdcall *)(long, long*);
+    using GetMirrorPosNameFn        = bool (__stdcall *)(long, long, char*);
+    using SetSlitWidthFn            = bool (__stdcall *)(long, float);
+    using GetSlitWidthFn            = bool (__stdcall *)(long, float*);
+    using SetTurnSlitFn             = bool (__stdcall *)(long, float);
+    using GetTurnSlitFn             = bool (__stdcall *)(long, float*);
+    using SetTurnSlitControlModeFn  = bool (__stdcall *)(long, bool);
+    using GetTurnSlitControlModeFn  = bool (__stdcall *)(long, bool*);
+
+    using SetDigitPosValueFn        = bool (__stdcall *)(int64_t, float);
+    using GetDigitPosValueFn        = bool (__stdcall *)(int64_t, float*);
+    using SetDigitPosExValueFn      = bool (__stdcall *)(int64_t, float);
+    using GetDigitPosExValueFn      = bool (__stdcall *)(int64_t, float*);
     using GetDigitPosExCorrectionFn = bool (__stdcall *)(int64_t, float*);
-    using SetMultiPosDevFn      = bool (__stdcall *)(long, long);
-    using GetMultiPosDevFn      = bool (__stdcall *)(long, long*);
+    using SetMultiPosDevFn          = bool (__stdcall *)(long, long);
+    using GetMultiPosDevFn          = bool (__stdcall *)(long, long*);
 
-    // ===== Шаги / движение =====
-    using MoveByStepsFn         = bool (__stdcall *)(long, long);
-    using GetNumStepsFn         = bool (__stdcall *)(long, long*);
-    using GetNumStepsExFn       = bool (__stdcall *)(long, long*);
-    using StepByStepFn          = bool (__stdcall *)(long, long);
-    using SetResetFn            = bool (__stdcall *)(long);
-    using SetResetExFn          = bool (__stdcall *)(long);
-    using SetPreviousPositionFn = bool (__stdcall *)();
+    using MoveByStepsFn             = bool (__stdcall *)(long, long);
+    using GetNumStepsFn             = bool (__stdcall *)(long, long*);
+    using GetNumStepsExFn           = bool (__stdcall *)(long, long*);
+    using StepByStepFn              = bool (__stdcall *)(long, long);
+    using SetResetFn                = bool (__stdcall *)(long);
+    using SetResetExFn              = bool (__stdcall *)(long);
+    using SetPreviousPositionFn     = bool (__stdcall *)();
 
-    // ===== Измерения / буфер =====
-    using MakeScanFn            = bool (__stdcall *)(long, float, float, float);
-    using QueryDataFn           = bool (__stdcall *)(int64_t, int);
-    using ReadBufferFn          = bool (__stdcall *)(void*, unsigned long*);
-    using GetMeasuredValueFn    = bool (__stdcall *)(long, float*);
-    using GetRangeFn            = bool (__stdcall *)(long, float*, float*);
+    using MakeScanFn                = bool (__stdcall *)(long, float, float, float);
+    using QueryDataFn               = bool (__stdcall *)(int64_t, int);
+    using ReadBufferFn              = bool (__stdcall *)(void*, unsigned long*);
+    using GetMeasuredValueFn        = bool (__stdcall *)(long, float*);
+    using GetRangeFn                = bool (__stdcall *)(long, float*, float*);
 
-    // ===== Версия / служебные =====
-    using GetDevCtrlVersionFn   = int (__stdcall *)();
-    using GetFullDevCtrlVersionFn = bool (__stdcall *)(const char*, int*, int*, int*, int*);
+    using GetDevCtrlVersionFn       = int (__stdcall *)();
+    using GetFullDevCtrlVersionFn   = bool (__stdcall *)(const char*, int*, int*, int*, int*);
     using SetPermissionMessageBoxFn = void (__stdcall *)(bool);
-    using WND_MSG_RegisterFn    = void (__stdcall *)(HWND, UINT);
-    using ShowDeviceWindowFn    = void (__stdcall *)(long);
-    using ShowDeviceWindowExFn  = void (__stdcall *)(int64_t);
-    using SetParentControlFn    = void (__stdcall *)(void*);
-    using LockPanelsFn          = bool (__stdcall *)(bool);
-    using MoveDeviceEnabledFn   = void (__stdcall *)(bool);
-    using ShowConfigFn          = bool (__stdcall *)(int);
-    using SendByteToCOMFn       = bool (__stdcall *)(uint8_t);
-    using GetSubDevicesCountFn  = int (__stdcall *)(int);
-    using GetGratingMechanismCountFn = int (__stdcall *)();
+    using WND_MSG_RegisterFn        = void (__stdcall *)(HWND, UINT);
+    using ShowDeviceWindowFn        = void (__stdcall *)(long);
+    using ShowDeviceWindowExFn      = void (__stdcall *)(int64_t);
+    using SetParentControlFn        = void (__stdcall *)(void*);
+    using LockPanelsFn              = bool (__stdcall *)(bool);
+    using MoveDeviceEnabledFn       = void (__stdcall *)(bool);
+    using ShowConfigFn              = bool (__stdcall *)(int);
+    using SendByteToCOMFn           = bool (__stdcall *)(uint8_t);
+    using GetSubDevicesCountFn      = int (__stdcall *)(int);
+    using GetGratingMechanismCountFn= int (__stdcall *)();
     using GetGratingMechanismNameFn = const char* (__stdcall *)(int);
-    using GetLampStateFn        = int (__stdcall *)();
-    using SetStateFn            = bool (__stdcall *)(int64_t, int);
-    using SetInfoTypeFn         = bool (__stdcall *)(int);
+    using GetLampStateFn            = int (__stdcall *)();
+    using SetStateFn                = bool (__stdcall *)(int64_t, int);
+    using SetInfoTypeFn             = bool (__stdcall *)(int);
 
-    // Указатели
+    // ===== Resolved function pointers (private ABI) =====
     InitDeviceFn InitDevice = nullptr;
     InitDeviceExFn InitDeviceEx = nullptr;
-    InitDeviceEx2Fn InitDeviceEx2 = nullptr; //port number - order number port in os device list!
+    InitDeviceEx2Fn InitDeviceEx2 = nullptr;
     FreeDeviceFn FreeDevice = nullptr;
     InitInstrumentFn InitInstrument = nullptr;
+
     SetWaveLengthFn SetWaveLength = nullptr;
     GetWaveLengthFn GetWaveLength = nullptr;
     GetDispersionFn GetDispersion = nullptr;
     GetMinWLStepFn GetMinWLStep = nullptr;
     GetWLInRangeFn GetWLInRange = nullptr;
     GetWLInRangeExFn GetWLInRangeEx = nullptr;
+
     OpenShutterFn OpenShutter = nullptr;
     CloseShutterFn CloseShutter = nullptr;
     GetShutterStateFn GetShutterState = nullptr;
     SetShutterModeFn SetShutterMode = nullptr;
+
     IsOperationFinishedFn IsOperationFinished = nullptr;
     GetDeviceErrorFn GetDeviceError = nullptr;
     CheckConnectionFn CheckConnection = nullptr;
     CheckDeviceFn CheckDevice = nullptr;
+
     GetActiveDeviceFn GetActiveDevice = nullptr;
     GetDeviceNameFn GetDeviceName = nullptr;
     GetSupportedDevicesCountFn GetSupportedDevicesCount = nullptr;
     GetDeviceInfoFn GetDeviceInfo = nullptr;
     GetConfigInfoFn GetConfigInfo = nullptr;
     GetDevicePurposeFn GetDevicePurpose = nullptr;
+
     SetTurretFn SetTurret = nullptr;
     GetTurretPosFn GetTurretPos = nullptr;
     GetTurretPosNameFn GetTurretPosName = nullptr;
@@ -169,6 +180,7 @@ public:
     GetGratingInformationFn GetGratingInformation = nullptr;
     IsEchelleGratingFn IsEchelleGrating = nullptr;
     SetResetGratingFn SetResetGrating = nullptr;
+
     SetFilterFn SetFilter = nullptr;
     SetFilterNumFn SetFilterNum = nullptr;
     GetFilterFn GetFilter = nullptr;
@@ -176,6 +188,7 @@ public:
     GetFilterCaptionFn GetFilterCaption = nullptr;
     GetFilterControlStateFn GetFilterControlState = nullptr;
     SetFilterControlFn SetFilterControl = nullptr;
+
     SetMirrorFn SetMirror = nullptr;
     GetMirrorPosFn GetMirrorPos = nullptr;
     GetMirrorPosNameFn GetMirrorPosName = nullptr;
@@ -185,6 +198,7 @@ public:
     GetTurnSlitFn GetTurnSlit = nullptr;
     SetTurnSlitControlModeFn SetTurnSlitControlMode = nullptr;
     GetTurnSlitControlModeFn GetTurnSlitControlMode = nullptr;
+
     SetDigitPosValueFn SetDigitPosValue = nullptr;
     GetDigitPosValueFn GetDigitPosValue = nullptr;
     SetDigitPosExValueFn SetDigitPosExValue = nullptr;
@@ -192,6 +206,7 @@ public:
     GetDigitPosExCorrectionFn GetDigitPosExCorrection = nullptr;
     SetMultiPosDevFn SetMultiPosDev = nullptr;
     GetMultiPosDevFn GetMultiPosDev = nullptr;
+
     MoveByStepsFn MoveBySteps = nullptr;
     GetNumStepsFn GetNumSteps = nullptr;
     GetNumStepsExFn GetNumStepsEx = nullptr;
@@ -199,11 +214,13 @@ public:
     SetResetFn SetReset = nullptr;
     SetResetExFn SetResetEx = nullptr;
     SetPreviousPositionFn SetPreviousPosition = nullptr;
+
     MakeScanFn MakeScan = nullptr;
     QueryDataFn QueryData = nullptr;
     ReadBufferFn ReadBuffer = nullptr;
     GetMeasuredValueFn GetMeasuredValue = nullptr;
     GetRangeFn GetRange = nullptr;
+
     GetDevCtrlVersionFn GetDevCtrlVersion = nullptr;
     GetFullDevCtrlVersionFn GetFullDevCtrlVersion = nullptr;
     SetPermissionMessageBoxFn SetPermissionMessageBox = nullptr;
@@ -222,21 +239,7 @@ public:
     SetStateFn SetState = nullptr;
     SetInfoTypeFn SetInfoType = nullptr;
 
-
-    bool setWL (float wl, int grat, bool resgo);
-    bool setFilter(int filterIdx, int pos);
-    bool setFilterAuto(int filterIdx, bool autoMode);
-    bool setShutter(int shutterIdx, bool open);
-    bool setSlitWidth(int slitIdx, float width);
-    bool setMirror(int mirrorIdx, int pos);
-
-    bool waitForDevice(int timeoutMs);
-
-signals:
-    void logStr(const QString &str);
-
-private:
-    QLibrary m_lib;
+    DllResolve m_loader;
     bool m_deviceInitialized = false;
 
     bool loadDll(const QString& dllPath);
