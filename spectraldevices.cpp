@@ -228,6 +228,7 @@ bool SpectralDevices::setAll_DM160(const QVariantMap& s)
         dm160->setShutter(0, s.value("SHTR1").toBool());
 
     dm160->waitForDevice(30000);
+    readAll_DM160();  // readback actual state (incl. auto-changed GR/FLTR) into DeviceState
     return true;
 }
 
@@ -273,6 +274,7 @@ bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
     // if (s.contains("SYNC")) { ... }
 
     ms7504->waitForDevice(30000);
+    readAll_MS7504();  // readback actual state into DeviceState
     return true;
 }
 
