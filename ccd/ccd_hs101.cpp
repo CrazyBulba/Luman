@@ -10,7 +10,7 @@ bool CCD_HS101::loadDll()
 
     if (!m_loader.load("psi_ccd2.dll"))
     {
-        emit logStr(QString("psi_ccd2 load failed: %1").arg(m_loader.errorString()));
+        log(QString("psi_ccd2 load failed: %1").arg(m_loader.errorString()));
         qWarning() << "psi_ccd2 load failed:" << m_loader.errorString();
         return false;
     }
@@ -80,7 +80,7 @@ bool CCD_HS101::loadDll()
     if (m_loader.hasMissingSymbols())
     {
         const QString missing = m_loader.missingSymbols().join(", ");
-        emit logStr(QString("psi_ccd2: missing required symbols: %1").arg(missing));
+        log(QString("psi_ccd2: missing required symbols: %1").arg(missing));
         qWarning() << "psi_ccd2 missing required symbols:" << missing;
         unload();
         return false;
@@ -122,7 +122,6 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
     if (!m_loader.isLoaded() && !loadDll())
         return false;
 
-    // Повторная инициализация: закрываем предыдущее соединение
     if (m_opened && CloseDevice)
     {
         CloseDevice(deviceId);
@@ -134,20 +133,21 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
 
     const QByteArray ip = ipAddress.toLatin1();
     const bool ok = Init(ip.constData());
-    qDebug() << "Init:" << ok << "ip:" << ipAddress;
     if (!ok)
     {
-        emit logStr("psi_ccd2: Init failed for " + ipAddress);
+        logError("CCD Init " + ipAddress);
         return false;
     }
 
     deviceId = OpenDevice(0, mcuInfo, camInfo);
     m_opened = (deviceId >= 0);
-    emit logStr(QString("Open Device with ID: %1").arg(deviceId));
-    qDebug() << "OpenDevice result:" << deviceId;
     if (!m_opened)
+    {
+        logError("CCD OpenDevice");
         return false;
+    }
 
+    log(QString("CCD opened, ID=%1").arg(deviceId));
     return true;
 }
 
@@ -228,43 +228,40 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
         return false;
     if (!m_opened)
     {
-        qWarning() << "readFrame: camera is not opened";
+        log("ERROR readFrame: camera is not opened");
         return false;
     }
     if (!SetAcqMode || !StartWaitMeasure || !GetData)
+    {
+        log("ERROR readFrame: required functions not available");
         return false;
+    }
 
     long lFrames = 1;
     long lMode   = PSI_CCD_AMODE_LIMITED;
     long lFrameSize = 0;
 
-    // 1. Установка режима накопления
     if (SetAcqMode(deviceId, &lFrames, &lMode) != PSI_ACK_NO_ERROR)
     {
-        qWarning() << "SetAcqMode failed";
+        logError("CCD SetAcqMode");
         return false;
     }
 
-    // 2. Запуск измерения и ожидание готовности
-    // Функция блокирующая: ждёт завершения экспозиции/считывания
-    // и возвращает размер одного кадра в байтах.
     if (StartWaitMeasure(deviceId, &lFrames, &lFrameSize) != PSI_ACK_NO_ERROR)
     {
-        qWarning() << "StartWaitMeasure failed";
+        logError("CCD StartWaitMeasure");
         return false;
     }
 
     if (lFrameSize <= 0)
     {
-        qWarning() << "Invalid frame size";
+        log("ERROR readFrame: invalid frame size");
         return false;
     }
 
-    // 3. Буфер под все кадры
     const long totalBytes = (lFrames * lFrameSize);
     QVector<quint16> buffer(totalBytes / 2);
 
-    // 4. Считывание кадров
     for (long i = 0; i < lFrames; ++i)
     {
         const long wordOffset = (lFrameSize * i) / 2;
@@ -272,7 +269,7 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
         void* pDataOut = pFramePtr;
         if (GetData(deviceId, i, regionToGet, bitsToGet, &pDataOut) != PSI_ACK_NO_ERROR)
         {
-            qWarning() << "GetData failed for frame" << i;
+            logError(QString("CCD GetData frame %1").arg(i));
             continue;
         }
 
