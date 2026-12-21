@@ -132,25 +132,24 @@ void MainWindow::onWidgetChanged(QWidget* w)
         return;
 
     const QString name = w->objectName();
+    const int sep = name.indexOf("_CFG_");
+    if (sep <= 0)
+        return;
+
+    const QString prefix = name.left(sep);
+    const QString key = name.mid(sep + 5);
+
     QString device;
-    QString key;
-//TODO: поиск первого (с начала строки) выхождения _ и удаление ненужного по индексу
-    if (name.startsWith("DM_")) {
+    if (prefix == "DM")
         device = "DM160";
-        key = name.mid(7);
-    }
-    else if (name.startsWith("MS_")) {
+    else if (prefix == "MS")
         device = "MS7504";
-        key = name.mid(7);
-    }
-    else if (name.startsWith("CCD1_")) {
-        device = "CCD";
-        key = name.mid(9);
-    }
+    else if (prefix == "CCD1")
+        device = "HS101";
     else
         return;
 
-    QVariant value = widgetValue(w);
+    const QVariant value = widgetValue(w);
     if (value.isValid())
         deviceState->setValue(device, key, value);
 }
@@ -300,22 +299,21 @@ void MainWindow::showLogWindow()
 void MainWindow::setAll_clicked()
 {
     auto* w = qobject_cast<QPushButton*>(sender());
-    QString name = w->objectName();
-    QString prefix = name.section('_', 0, 0);
+    if (!w || !deviceManager)
+        return;
+
+    const QString prefix = w->objectName().section('_', 0, 0);
     QString deviceName;
     if (prefix == "DM")
-    {
         deviceName = "DM160";
-    }
     else if (prefix == "MS")
-    {
         deviceName = "MS7504";
-    }
     else if (prefix == "CCD1")
-    {
         deviceName = "HS101";
-    }
-     deviceManager->setAll(deviceName);
+    else
+        return;
+
+    deviceManager->setAll(deviceName);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

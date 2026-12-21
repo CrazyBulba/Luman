@@ -1,10 +1,13 @@
 #include "devicestate.h"
 
+#include <QDebug>
+
 DeviceState::DeviceState(QObject *parent)
     : QObject{parent}
 {
     initDefaults();
 }
+
 // DeviceState.cpp
 void DeviceState::initDefaults()
 {
@@ -32,48 +35,106 @@ void DeviceState::initDefaults()
 
     m_devices["HS101"] =
     {
-            {"Exposure",        100},
-            {"Gain",            0.0},
-            {"Offset",          0},
-            {"Bits",            16},
-            {"ReadoutSpeed",    16},
-            {"ExpUnit",         16},
-            {"StandardMode",    16},
-            {"Temperature",     -70.0}
+            {"Exposure",      100},
+            {"Gain",          0.0},
+            {"Offset",        0},
+            {"Bits",          16},
+            {"ReadoutSpeed",  16},
+            {"ExpUnit",       16},
+            {"StandardMode",  16},
+            {"Temperature",  -70.0},
+            // UI-exposed keys (CCD1_CFG_*)
+            {"AVERAGES",      1},
+            {"BINNING",       1},
+            {"COOLING",       false},
+            {"CURRTEMP",      0.0},
+            {"READOUT",       0},
+            {"READOUTMODE",   0},
+            {"TEMP",        -70.0}
     };
     m_devices_prev = m_devices;
 }
 
-void DeviceState::setDevice(const QString& name, const QVariantMap& settings)
+QString DeviceState::canonicalDeviceName(const QString& name) const
 {
-    m_devices[name] = settings;
-    emit deviceChanged(name, settings);
+    const QString trimmed = name.trimmed();
+    if (m_devices.contains(trimmed))
+        return trimmed;
+
+    const QString upper = trimmed.toUpper();
+    if (upper == "CCD" || upper == "HS101" || upper == "CCD1")
+        return QStringLiteral("HS101");
+
+    for (auto it = m_devices.constBegin(); it != m_devices.constEnd(); ++it) {
+        if (it.key().compare(trimmed, Qt::CaseInsensitive) == 0)
+            return it.key();
+    }
+    return trimmed;
 }
 
-void DeviceState::setValue(const QString& device, const QString& key, const QVariant& value)
+QString DeviceState::canonicalKey(const QString& device, const QString& key) const
 {
-    if (!m_devices.contains(device) || !m_devices[device].contains(key))
-        return;
+    auto itDev = m_devices.constFind(device);
+    if (itDev == m_devices.constEnd())
+        return key;
 
-    m_devices[device][key] = value;
-    emit deviceChanged(device, m_devices[device]);
+    const QVariantMap& map = itDev.value();
+    if (map.contains(key))
+        return key;
+
+    for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
+        if (it.key().compare(key, Qt::CaseInsensitive) == 0)
+            return it.key();
+    }
+    return key;
+}
+
+void DeviceState::setDevice(const QString& name, const QVariantMap& settings)
+{
+    const QString dev = canonicalDeviceName(name);
+    m_devices[dev] = settings;
+    emit deviceChanged(dev, settings);
+}
+
+bool DeviceState::setValue(const QString& device, const QString& key, const QVariant& value)
+{
+    const QString dev = canonicalDeviceName(device);
+    if (!m_devices.contains(dev)) {
+        qWarning() << "DeviceState::setValue: unknown device" << device;
+        return false;
+    }
+
+    const QString canonical = canonicalKey(dev, key);
+    QVariantMap& map = m_devices[dev];
+    if (!map.contains(canonical)) {
+        // Accept unknown keys so UI/readback data is not silently lost, but warn.
+        qWarning() << "DeviceState::setValue: new key for" << dev << ":" << key << "(stored as" << canonical << ")";
+    }
+
+    map[canonical] = value;
+    emit deviceChanged(dev, map);
+    return true;
 }
 
 QVariantMap DeviceState::deviceParamCurr(const QString& name) const
 {
-    return m_devices.value(name);
+    return m_devices.value(canonicalDeviceName(name));
 }
 QVariantMap DeviceState::deviceParamPrev(const QString& name) const
 {
-    return m_devices_prev.value(name);
+    return m_devices_prev.value(canonicalDeviceName(name));
 }
 
 void DeviceState::commit(const QString& device)
 {
-    m_devices_prev[device] = m_devices[device];
+    const QString dev = canonicalDeviceName(device);
+    if (!m_devices.contains(dev))
+        return;
+    m_devices_prev[dev] = m_devices[dev];
 }
 
 void DeviceState::apply(const QString& device, const QVariantMap& values)
 {
-    m_devices[device] = values;
+    const QString dev = canonicalDeviceName(device);
+    m_devices[dev] = values;
 }

@@ -17,7 +17,7 @@ public:
     QMap<QString, QVariantMap> m_devices_prev;   // "DM160", "MS7504", "CCD"
 
     void setDevice(const QString& name, const QVariantMap& settings);
-    void setValue(const QString& device, const QString& key, const QVariant& value);
+    bool setValue(const QString& device, const QString& key, const QVariant& value);
 
     QStringList devices() const;
     void commit(const QString& device);
@@ -27,7 +27,8 @@ signals:
     void deviceChanged(const QString& deviceName, const QVariantMap& settings);
 
 private:
-
+    QString canonicalDeviceName(const QString& name) const;
+    QString canonicalKey(const QString& device, const QString& key) const;
     void initDefaults();
 };
 

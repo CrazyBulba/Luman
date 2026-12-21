@@ -284,6 +284,10 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     cfg["FLTR"]      = getFiltrIndex(filtrNum);
     cfg["FLTRAUTO"]  = filterMode;
     cfg["SHTR1"]     = shutterState;
+    // Canonical names (match DeviceState / UI)
+    cfg["INSLIT1"]   = slWidth1;
+    cfg["OUTSLIT2"]  = slWidth2;
+    // Backward-compatible aliases
     cfg["SLIT1"]     = slWidth1;
     cfg["SLIT2"]     = slWidth2;
     cfg["CURREXIT"]  = getMirrorIndex(mirrorPos);
