@@ -507,7 +507,7 @@
         <string>DM160</string>
        </property>
        <layout class="QGridLayout" name="monoGrid">
-        <item row="2" column="1">
+        <item row="3" column="1">
          <widget class="QComboBox" name="DM_CFG_GR">
           <item>
            <property name="text">
@@ -526,21 +526,21 @@
           </item>
          </widget>
         </item>
-        <item row="1" column="0">
+        <item row="2" column="0">
          <widget class="QPushButton" name="DM_EVENT_RESGO">
           <property name="text">
            <string>Res Go</string>
           </property>
          </widget>
         </item>
-        <item row="2" column="0">
+        <item row="3" column="0">
          <widget class="QLabel" name="monoGratingLabel">
           <property name="text">
            <string>Grating:</string>
           </property>
          </widget>
         </item>
-        <item row="3" column="1">
+        <item row="4" column="1">
          <widget class="QComboBox" name="DM_CFG_FLTR">
           <item>
            <property name="text">
@@ -564,7 +564,7 @@
           </item>
          </widget>
         </item>
-        <item row="0" column="1">
+        <item row="1" column="1">
          <widget class="QDoubleSpinBox" name="DM_CFG_WL">
           <property name="suffix">
            <string> nm</string>
@@ -580,14 +580,14 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="1">
+        <item row="2" column="1">
          <widget class="QPushButton" name="DM_EVENT_GOTO">
           <property name="text">
            <string>Goto</string>
           </property>
          </widget>
         </item>
-        <item row="3" column="0">
+        <item row="4" column="0">
          <layout class="QHBoxLayout" name="horizontalLayout">
           <property name="leftMargin">
            <number>5</number>
@@ -617,14 +617,14 @@
           </item>
          </layout>
         </item>
-        <item row="6" column="0" colspan="2">
+        <item row="7" column="0" colspan="2">
          <widget class="QPushButton" name="DM_ACTION_SETALL">
           <property name="text">
            <string>Set all</string>
           </property>
          </widget>
         </item>
-        <item row="5" column="0" colspan="2">
+        <item row="6" column="0" colspan="2">
          <widget class="QPushButton" name="DM_CFG_SHTR1">
           <property name="text">
            <string>Shutter S1 is Open/Close</string>
@@ -634,10 +634,17 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="0">
+        <item row="1" column="0">
          <widget class="QLabel" name="monoPositionLabel">
           <property name="text">
            <string>Position:</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="0">
+         <widget class="QPushButton" name="DM_ACTION_INIT">
+          <property name="text">
+           <string>Init</string>
           </property>
          </widget>
         </item>
@@ -838,11 +845,18 @@
           </item>
          </widget>
         </item>
+        <item row="0" column="0">
+         <widget class="QPushButton" name="MS_ACTION_INIT">
+          <property name="text">
+           <string>Init</string>
+          </property>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="DM_ACTION_SETALL_2">
+      <widget class="QPushButton" name="MS_ACTION_SETALL">
        <property name="text">
         <string>Set all</string>
        </property>
@@ -874,9 +888,16 @@
    <widget class="QWidget" name="dockWidgetContents_5">
     <layout class="QVBoxLayout" name="verticalLayout_4">
      <item>
+      <widget class="QPushButton" name="CCD1_ACTION_INIT">
+       <property name="text">
+        <string>Init</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QTabWidget" name="tabWidget">
        <property name="currentIndex">
-        <number>1</number>
+        <number>0</number>
        </property>
        <widget class="QWidget" name="tab_3">
         <attribute name="title">

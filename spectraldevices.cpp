@@ -157,9 +157,6 @@ bool SpectralDevices::setCurrWL(QString deviceName, int wl)
             qDebug() << "Error: " << err;
         }
     }
-
-
-
     return 0;
 }
 
@@ -207,7 +204,7 @@ void SpectralDevices::setAll(const QString& device)
         setAll_DM160(c);
     else if (device == "MS7504" || device.contains("MS7504"))
         setAll_MS7504(c);
-    // rodo: HS101 пока не реализован
+    // todo: HS101 пока не реализован
 
     deviceS->commit(device);
 }

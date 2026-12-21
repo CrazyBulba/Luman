@@ -47,6 +47,7 @@ private:
 private slots:
     void showLogWindow();
     void setAll_clicked();
+    void init_clicked();
 
 protected:
     void closeEvent(QCloseEvent *event) override;

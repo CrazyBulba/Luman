@@ -68,9 +68,13 @@ void MainWindow::parseWidgetSignals()
         {
             connectWidget(w);
         }
-        if (name.contains("_ACTION") || name.contains("_SetAll"))
+        if (name.contains("_ACTION"))
         {
+            if (name.contains("_SetAll"))
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::setAll_clicked);
+            if (name.contains("_Init"))
+                connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::init_clicked);
+
         }
     }
 }
@@ -314,6 +318,29 @@ void MainWindow::setAll_clicked()
         return;
 
     deviceManager->setAll(deviceName);
+}
+
+void MainWindow::init_clicked()
+{
+    auto* w = qobject_cast<QPushButton*>(sender());
+    if (!w || !deviceManager)
+        return;
+
+    const QString prefix = w->objectName().section('_', 0, 0);
+    if (prefix == "DM")
+    {
+        HWND hwnd = reinterpret_cast<HWND>(this->winId());
+        deviceManager->load("DM160", "COM5", hwnd);
+    }
+    else if (prefix == "MS")
+    {
+        HWND hwnd = reinterpret_cast<HWND>(this->winId());
+        deviceManager->load("MS7504", "COM6", hwnd);
+    }
+    else if (prefix == "CCD1")
+        deviceManager->initCCD();
+    else
+        return;
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
