@@ -76,6 +76,8 @@ void MainWindow::parseWidgetSignals()
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::setAll_clicked);
             if (name.contains("_Init"))
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::init_clicked);
+            if (name.contains("_Read"))
+                connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::read_clicked);
 
         }
     }
@@ -376,6 +378,29 @@ void MainWindow::init_clicked()
     else
         return;
 }
+
+void MainWindow::read_clicked()
+{
+    auto* w = qobject_cast<QPushButton*>(sender());
+    if (!w || !deviceManager)
+        return;
+
+    const QString prefix = w->objectName().section('_', 0, 0);
+    if (prefix == "DM")
+    {
+
+    }
+    else if (prefix == "MS")
+    {
+
+    }
+    else if (prefix == "CCD1")
+    {
+    }
+    else
+        return;
+}
+
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
