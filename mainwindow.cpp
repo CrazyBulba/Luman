@@ -42,8 +42,14 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    delete deviceManager;
+    deviceManager = nullptr;
+    delete deviceState;
+    deviceState = nullptr;
     delete m_logWindow;
+    m_logWindow = nullptr;
     delete ui;
+    ui = nullptr;
 }
 
 void MainWindow::parseWidgetSignals()

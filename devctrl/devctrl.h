@@ -237,6 +237,7 @@ signals:
 
 private:
     QLibrary m_lib;
+    bool m_deviceInitialized = false;
 
     bool loadDll(const QString& dllPath);
 };

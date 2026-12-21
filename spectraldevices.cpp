@@ -27,17 +27,36 @@ void SpectralDevices::setDeviceSettings(DeviceState* ptr)
 bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
 {
     bool status = false;
-    uint8_t port = 0;
-    port = comPort.remove("COM").toInt(nullptr,10);
-    //QString cfgPath = "D:\\Develop\\build\\Luman\\Debug\\debug\\" + deviceName + ".cfg";
-    if (deviceName.contains("DM160"))
+    bool ok = false;
+    const uint port = comPort.remove("COM").toUInt(&ok);
+    if (!ok || port > 255)
     {
-        status = dm160->loadDevice(hwnd,port,deviceName,true);
+        qWarning() << "Invalid COM port:" << comPort;
+        return false;
     }
 
+    if (deviceName.contains("DM160"))
+    {
+        if (!dm160)
+        {
+            dm160 = new DevCtrl;
+            connect(dm160, &DevCtrl::logStr, this, &SpectralDevices::writeToLog);
+        }
+        status = dm160->loadDevice(hwnd, static_cast<uint8_t>(port), deviceName, true);
+    }
     else if (deviceName.contains("MS7504"))
     {
-        status = ms7504->loadDevice(hwnd,port,deviceName,true);
+        if (!ms7504)
+        {
+            ms7504 = new DevCtrl;
+            connect(ms7504, &DevCtrl::logStr, this, &SpectralDevices::writeToLog);
+        }
+        status = ms7504->loadDevice(hwnd, static_cast<uint8_t>(port), deviceName, true);
+    }
+    else
+    {
+        qWarning() << "Unknown device:" << deviceName;
+        return false;
     }
 
     qDebug() << "init " << deviceName << " - " << status;
@@ -65,6 +84,11 @@ bool SpectralDevices::readAll()
 
 void SpectralDevices::readFrame()
 {
+    if (!hs101)
+    {
+        qWarning() << "readFrame: camera is not initialized";
+        return;
+    }
     hs101->readFrame(ccdBuffer);
 }
 
@@ -79,6 +103,8 @@ bool SpectralDevices::setCurrWL(QString deviceName, int wl)
     uint8_t state;
     if (deviceName.contains("dm160"))
     {
+        if (!dm160)
+            return false;
         a = dm160->GetActiveDevice();
         qDebug() << "Device type id: " << a;
         ok = dm160->GetDeviceInfo(name,&id);
@@ -105,6 +131,8 @@ bool SpectralDevices::setCurrWL(QString deviceName, int wl)
     }
     else if (deviceName.contains("ms7504"))
     {
+        if (!ms7504)
+            return false;
         a = ms7504->GetActiveDevice();
         qDebug() << "Device type id: " << a;
         ok = ms7504->GetDeviceInfo(name,&id);
@@ -147,20 +175,33 @@ void SpectralDevices::showWindow()
 
 bool SpectralDevices::initCCD()
 {
-    bool status = false;
+    // Повторная инициализация: освобождаем предыдущий экземпляр камеры
+    if (hs101)
+    {
+        delete hs101;
+        hs101 = nullptr;
+    }
+
     hs101 = new CCD_HS101;
-    hs101->loadDll();
-    connect(hs101, &CCD_HS101::logStr, this,&SpectralDevices::writeToLog);
+    connect(hs101, &CCD_HS101::logStr, this, &SpectralDevices::writeToLog);
 
-    status = hs101->loadCamera();
-    if (status)
-        return true;
+    if (!hs101->loadDll() || !hs101->loadCamera())
+    {
+        delete hs101;
+        hs101 = nullptr;
+        return false;
+    }
 
-    return false;
+    return true;
 }
 
 void SpectralDevices::setAll(const QString& device)
 {
+    if (!deviceS)
+    {
+        qWarning() << "setAll: device settings storage is not set";
+        return;
+    }
     auto c  = deviceS->deviceParamCurr(device);
     auto p = deviceS->deviceParamPrev(device);
 
@@ -244,17 +285,23 @@ bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
 
 bool SpectralDevices::readAll_DM160()
 {
+    if (!dm160 || !deviceS)
+        return false;
+
     QVariantMap fromCamera = dm160->getSpectrDeviceCfg();
 
     // пишем только то, что пришло
     for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
-        deviceS->setValue("HS101", it.key(), it.value());
+        deviceS->setValue("DM160", it.key(), it.value());
 
     return true;
 }
 
 bool SpectralDevices::readAll_MS7504()
 {
+    if (!ms7504 || !deviceS)
+        return false;
+
     QVariantMap fromCamera = ms7504->getSpectrDeviceCfg();
 
     // пишем только то, что пришло и что есть в конечной структуре
@@ -266,6 +313,9 @@ bool SpectralDevices::readAll_MS7504()
 
 bool SpectralDevices::readAll_HS101()
 {
+    if (!hs101 || !deviceS)
+        return false;
+
     QVariantMap fromCamera = hs101->readCCDParam();
 
         // пишем только то, что пришло
@@ -277,11 +327,31 @@ bool SpectralDevices::readAll_HS101()
 
 bool SpectralDevices::readAllDevices()
 {
-    bool ok = false;
+    bool ok = true;
 
-    ok = readAll_HS101();
-    ok = readAll_DM160();
-    ok = readAll_MS7504();
+    if (hs101)
+        ok = readAll_HS101() && ok;
+    else
+    {
+        qWarning() << "readAllDevices: camera is not initialized";
+        ok = false;
+    }
+
+    if (dm160)
+        ok = readAll_DM160() && ok;
+    else
+    {
+        qWarning() << "readAllDevices: DM160 is not loaded";
+        ok = false;
+    }
+
+    if (ms7504)
+        ok = readAll_MS7504() && ok;
+    else
+    {
+        qWarning() << "readAllDevices: MS7504 is not loaded";
+        ok = false;
+    }
 
     return ok;
 }

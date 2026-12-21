@@ -186,23 +186,26 @@ private:
     bool m_opened = false;
 
     //structures
-    TPSICameraInfoV2* camInfo;
-    TPSIControllerInfoV2* mcuInfo;
+    TPSICameraInfoV2* camInfo = nullptr;
+    TPSIControllerInfoV2* mcuInfo = nullptr;
 
-    TPSICameraParamsV2* camParam;
-    TPSICameraStateV2* camState;
+    TPSICameraParamsV2* camParam = nullptr;
+    TPSICameraStateV2* camState = nullptr;
 
-    TPSICameraScanParamsV2* scanParam;
+    TPSICameraScanParamsV2* scanParam = nullptr;
 
-    TPSICCDRegionsV2* regList;
+    TPSICCDRegionV2* regList = nullptr;
 
-    long lRegCount;
-    double gainV;
-    double offsetV;
+    long lRegCount = 0;
+    double gainV = 0.0;
+    double offsetV = 0.0;
     //RFU
-    TMotorsState* motorState;
-    TPSILampsState* lampState;
-    uint16_t currLampCount;
+    TPSIStepMotor* motorState = nullptr;
+    TPSILampParams* lampState = nullptr;
+    uint16_t currLampCount = 0;
+
+    void allocateStructs();
+    void freeStructs();
 
 
 

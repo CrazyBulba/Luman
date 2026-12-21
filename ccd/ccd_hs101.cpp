@@ -5,6 +5,9 @@
 
 bool CCD_HS101::loadDll()
 {
+    if (m_lib.isLoaded())
+        return true;
+
     m_lib.setFileName("psi_ccd2.dll");
     if (!m_lib.load())
     {
@@ -77,43 +80,90 @@ bool CCD_HS101::loadDll()
     RESOLVE(SetIOBoardTestVoltage);
     RESOLVE(SetIOBoardValve);
 
-#undef RESOLVE
+    #undef RESOLVE
 
-    if(Init && GetDevCount && OpenDevice && CloseDevice)
-        return true;
+    if (!Init || !GetDevCount || !OpenDevice || !CloseDevice ||
+        !SetAcqMode || !StartWaitMeasure || !GetData ||
+        !GetParameters || !GetCameraState || !GetRegions || !GetGain || !GetOffset)
+    {
+        emit logStr("psi_ccd2: обязательные функции не найдены");
+        qWarning() << "psi_ccd2: required functions are missing";
+        unload();
+        return false;
+    }
 
-    camInfo = {};
-    mcuInfo = {};
+    return true;
+}
 
-    return false;
+void CCD_HS101::allocateStructs()
+{
+    if (!camInfo)      camInfo      = new TPSICameraInfoV2();
+    if (!mcuInfo)      mcuInfo      = new TPSIControllerInfoV2();
+    if (!camParam)     camParam     = new TPSICameraParamsV2();
+    if (!camState)     camState     = new TPSICameraStateV2();
+    if (!scanParam)    scanParam    = new TPSICameraScanParamsV2();
+    if (!regList)      regList      = new TPSICCDRegionV2[PSI_RGN_MAX_COUNT]();
+    if (!motorState)   motorState   = new TPSIStepMotor[PSI_MAX_AMOUNT_MOTOR]();
+    if (!lampState)    lampState    = new TPSILampParams[PSI_LAMP_MAX_AMOUNT]();
+    lRegCount = 0;
+    currLampCount = 0;
+}
+
+void CCD_HS101::freeStructs()
+{
+    delete camInfo;    camInfo    = nullptr;
+    delete mcuInfo;    mcuInfo    = nullptr;
+    delete camParam;   camParam   = nullptr;
+    delete camState;   camState   = nullptr;
+    delete scanParam;  scanParam  = nullptr;
+    delete[] regList;    regList    = nullptr;
+    delete[] motorState; motorState = nullptr;
+    delete[] lampState;  lampState  = nullptr;
+    lRegCount = 0;
+    currLampCount = 0;
 }
 
 bool CCD_HS101::loadCamera()
 {
-    loadDll();
+    if (!m_lib.isLoaded() && !loadDll())
+        return false;
 
-   camInfo      = new TPSICameraInfoV2;
-   mcuInfo      = new TPSIControllerInfoV2;
-   camParam     = new TPSICameraParamsV2;
-   camState     = new TPSICameraStateV2;
-   scanParam    = new TPSICameraScanParamsV2;
-   lRegCount    = 0;
+    // Повторная инициализация: закрываем предыдущее соединение
+    if (m_opened && CloseDevice)
+    {
+        CloseDevice(deviceId);
+        m_opened = false;
+        deviceId = -1;
+    }
+
+    allocateStructs();
 
     const char* ipCCD = "192.168.240.181";
     bool ok = Init(ipCCD);
-   qDebug() << "Init: " << ok;
-   long int err = 0;
-   deviceId = OpenDevice(0,mcuInfo,camInfo);
-   emit logStr(QString("Open Device with ID: " + QString::number(err,10)));
+    qDebug() << "Init: " << ok;
+    if (!ok)
+    {
+        emit logStr("psi_ccd2: Init failed for " + QString(ipCCD));
+        return false;
+    }
 
-   return ok;
+    deviceId = OpenDevice(0, mcuInfo, camInfo);
+    m_opened = (deviceId >= 0);
+    emit logStr(QString("Open Device with ID: " + QString::number(deviceId, 10)));
+    qDebug() << "OpenDevice result:" << deviceId;
+    if (!m_opened)
+        return false;
 
+    return true;
 }
 
 CCD_HS101::~CCD_HS101()
 {
-    if (deviceId >= 0)
+    if (m_opened && CloseDevice)
         CloseDevice(deviceId);
+    m_opened = false;
+    deviceId = -1;
+    freeStructs();
     unload();
 }
 
@@ -125,20 +175,16 @@ void CCD_HS101::unload()
 
 bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
 {
-    long err = 0;
-    bool status = false;
+    if (!ccdBuffer)
+        return false;
+    if (!m_opened)
+    {
+        qWarning() << "readFrame: camera is not opened";
+        return false;
+    }
+    if (!SetAcqMode || !StartWaitMeasure || !GetData)
+        return false;
 
-    int regCount = 1;
-/*
-    TPSICCDRegionV2 reg1;
-    reg1.wLeft = 0;
-    reg1.wTop = 0;
-    reg1.wRight = 1023;
-    reg1.wBottom =
-    reg1.wRegionNumber;
-    reg1.wSUPixelHeight;
-    reg1.wSUPixelWidth;
-    */
     long lFrames = 1;
     long lMode   = PSI_CCD_AMODE_LIMITED;
     long lFrameSize = 0;
@@ -183,14 +229,10 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
 
 
             //Вывод в консоль:
-            for (uint16_t j = wordOffset, i = 0; j<(wordOffset+(lFrameSize/2)); j++, i++)
+            const long samples = lFrameSize / 2;
+            for (long k = 0; k < 1024 && k < samples; ++k)
             {
-                if (i>1023)
-                {
-                    break;
-                }
-                ccdBuffer [i] = buffer [j];
-
+                ccdBuffer[k] = buffer[wordOffset + k];
             }
         }
 
@@ -204,11 +246,19 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
 QVariantMap CCD_HS101::readCCDParam()
 {
     QVariantMap s;
-    GetParameters(deviceId,camParam,scanParam);
-    GetCameraState(deviceId,camState,motorState,&currLampCount,lampState);
-    GetRegions(deviceId,&lRegCount,regList);
-    GetGain(deviceId,&gainV);
-    GetOffset(deviceId,&offsetV);
+    if (!m_opened || !camParam || !camState || !scanParam || !regList || !motorState || !lampState)
+        return s;
+
+    if (GetParameters)
+        GetParameters(deviceId, camParam, scanParam);
+    if (GetCameraState)
+        GetCameraState(deviceId, camState, reinterpret_cast<TMotorsState*>(motorState), &currLampCount, reinterpret_cast<TPSILampsState*>(lampState));
+    if (GetRegions)
+        GetRegions(deviceId, &lRegCount, reinterpret_cast<TPSICCDRegionsV2*>(regList));
+    if (GetGain)
+        GetGain(deviceId, &gainV);
+    if (GetOffset)
+        GetOffset(deviceId, &offsetV);
 
     s["Gain"]        = gainV;
     s["Offset"]      = offsetV;

@@ -10,7 +10,9 @@
 
 DevCtrl::~DevCtrl()
 {
-    FreeDevice();
+    if (m_deviceInitialized && FreeDevice)
+        FreeDevice();
+    m_deviceInitialized = false;
     unload();
 }
 
@@ -132,14 +134,25 @@ bool DevCtrl::loadDll(const QString& dllPath)
 
 bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, bool showWindow)
 {
-    QString fullPath = QCoreApplication::applicationDirPath() +/* "/" + deviceName +*/ "/Devctrl_" + deviceName + ".dll";
-    fullPath = QDir::toNativeSeparators(fullPath);
+    // Повторная загрузка на тот же экземпляр: сначала корректно освобождаем предыдущее устройство
+    if (m_deviceInitialized && FreeDevice)
+        FreeDevice();
+    m_deviceInitialized = false;
 
-    loadDll(fullPath);
-    QString path = "";
-    QByteArray cfg = path.toLocal8Bit();
+    QString fullPath = QDir::toNativeSeparators(
+        QCoreApplication::applicationDirPath() + "/Devctrl_" + deviceName + ".dll");
 
-    return InitDeviceEx2(hwnd, &comPort, nullptr, showWindow);
+    if (!loadDll(fullPath))
+        return false;
+
+    if (!InitDeviceEx2) {
+        qWarning() << "InitDeviceEx2 is not available in" << fullPath;
+        unload();
+        return false;
+    }
+
+    m_deviceInitialized = InitDeviceEx2(hwnd, &comPort, nullptr, showWindow);
+    return m_deviceInitialized;
 }
 
 void DevCtrl::unload()
@@ -206,6 +219,11 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
         break;
     default:
         break;
+    }
+
+    if (!SetWaveLength) {
+        qWarning() << "SetWaveLength is not available";
+        return false;
     }
 
     SetWaveLength(panel, wl, resgo);
@@ -300,6 +318,11 @@ bool DevCtrl::setMirror(int mirrorIdx, int pos)
 
 bool DevCtrl::waitForDevice(int timeoutMs)
 {
+    if (!IsOperationFinished) {
+        qWarning() << "IsOperationFinished is not available";
+        return false;
+    }
+
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < timeoutMs)
