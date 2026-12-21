@@ -31,14 +31,61 @@ signals:
     void logStr(const QString &str);
 
 private:
+    static QString errorText(long code) {
+        switch (code) {
+        case PSI_ACK_NO_ERROR:                          return "OK";
+        case PSI_ACK_ERROR:                             return "Generic error";
+        case PSI_ACK_ERROR_FATAL:                       return "Fatal error";
+        case PSI_ERROR_INVALID_INDEX:                   return "Invalid index";
+        case PSI_ERROR_INVALID_POINTER:                 return "Invalid pointer";
+        case PSI_ERROR_NO_MEMORY:                       return "No memory";
+        case PSI_ERROR_INVALID_VALUE:                   return "Invalid value";
+        case PSI_ERROR_OPERATION_NOT_SUPPORTED:         return "Operation not supported";
+        case PSI_ERROR_NET_CONNECTION_FAILED:           return "Network connection failed";
+        case PSI_ERROR_NET_READ_TIMEOUT:                return "Network read timeout";
+        case PSI_ERROR_NET_WRITE_TIMEOUT:               return "Network write timeout";
+        case PSI_ERROR_CCD_NO_CONNECTION:               return "No connection to CCD";
+        case PSI_ERROR_CCD_INVALID_REGION:              return "Invalid region";
+        case PSI_ERROR_CCD_UNKNOWN_COMMAND:             return "Unknown command";
+        case PSI_ERROR_CCD_INVALID_PACKET:              return "Invalid packet";
+        case PSI_ERROR_CCD_RUN_PROGRAM_ERROR:           return "Run program error";
+        case PSI_ERROR_CCD_GENERATOR_ERROR:             return "Generator error";
+        case PSI_ERROR_CCD_INVALID_DELAYS:              return "Invalid delays";
+        case PSI_ERROR_CCD_TEST_MEMORY:                 return "Memory test failed";
+        case PSI_ERROR_CCD_RAM_NOT_EXISTS:              return "RAM not exists";
+        case PSI_ERROR_THERM_CAMERA_OVERHEATING:        return "Camera overheating";
+        case PSI_ERROR_THERM_RADIATOR_OVERHEATING:      return "Radiator overheating";
+        case PSI_ERROR_THERM_CANNOT_SET_TEMP:           return "Cannot set temperature";
+        case PSI_ERROR_STEPMOTOR_INVALID_STEP_POS:      return "Invalid step position";
+        case PSI_ERROR_STEPMOTOR_MOVE_BEHIND_LEFT_LIMIT: return "Move behind left limit";
+        case PSI_ERROR_STEPMOTOR_MOVE_BEHIND_RIGHT_LIMIT: return "Move behind right limit";
+        case PSI_ERROR_PRM_BAD_FRAME_SIZE:              return "Bad frame size";
+        case PSI_ERROR_PRM_BAD_NUM_REGIONS:             return "Bad number of regions";
+        case PSI_ERROR_PRM_OVERLAP_REGIONS:             return "Overlapping regions";
+        case PSI_ERROR_PRM_BAD_SPEED_CCD:               return "Bad readout speed";
+        case PSI_ERROR_SYSTEM_FUNCTION_BUSY:            return "Function busy";
+        case PSI_ERROR_NO_TERMOSENSOR:                  return "No thermo sensor";
+        default:                                        return QString("Unknown (%1)").arg(code);
+        }
+    }
+
     void log(const QString& msg) { emit logStr(msg); }
-    void logError(const QString& context) {
-        QString errStr;
+    void logError(const QString& context, long code = 0) {
+        QString dllStr;
         if (GetLastError)
-            errStr = QString::fromLocal8Bit(GetLastError());
-        if (errStr.isEmpty())
-            errStr = "unknown";
-        log(QString("%1 → FAIL (%2)").arg(context, errStr));
+            dllStr = QString::fromLocal8Bit(GetLastError()).trimmed();
+
+        QString mapped = errorText(code);
+        QString details;
+        if (code != 0)
+            details = QString("err=%1: %2").arg(code).arg(mapped);
+        if (!dllStr.isEmpty() && dllStr != mapped)
+            details = details.isEmpty() ? dllStr : details + " / " + dllStr;
+
+        if (details.isEmpty())
+            details = "unknown error";
+
+        log(QString("%1 → FAIL (%2)").arg(context, details));
     }
 
     // ===== ABI function types =====
