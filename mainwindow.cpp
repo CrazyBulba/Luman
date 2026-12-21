@@ -386,19 +386,17 @@ void MainWindow::read_clicked()
         return;
 
     const QString prefix = w->objectName().section('_', 0, 0);
+    QString deviceName;
     if (prefix == "DM")
-    {
-
-    }
+        deviceName = "DM160";
     else if (prefix == "MS")
-    {
-
-    }
+        deviceName = "MS7504";
     else if (prefix == "CCD1")
-    {
-    }
+        deviceName = "HS101";
     else
         return;
+
+    deviceManager->read(deviceName);
 }
 
 
