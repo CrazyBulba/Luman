@@ -8,6 +8,7 @@
 #include <QString>
 #include <QVariantMap>
 #include "dllresolve.h"
+#include "devctrl_constants.h"
 
 class DevCtrl : public QObject
 {
@@ -41,6 +42,37 @@ signals:
     void logStr(const QString &str);
 
 private:
+    static QString errorText(uint8_t code) {
+        switch (code) {
+        case ALL_OK:               return "OK";
+        case RECEIVING_DATA:       return "Receiving data";
+        case PREVIOUSPOS_NEED:     return "Previous position needed";
+        case DEVICE_NOTFOUND:      return "Device not found";
+        case ERROR_OVERFULL:       return "Buffer overfull";
+        case ERROR_SYMBOLFAULT:    return "Symbol fault";
+        case ERROR_OVERTIME:       return "Operation overtime";
+        case ERROR_INTERFACE:      return "Interface error";
+        case ERROR_HARDWARE:       return "Hardware error";
+        case ERROR_STEPMOTOR:      return "Step motor error";
+        case ERROR_UNKNOWNSYMBOL:  return "Unknown symbol";
+        case ERROR_UNKNOWNERROR:   return "Unknown error";
+        case ERROR_READTIMEOUT:    return "Read timeout";
+        case ERROR_WRITETIMEOUT:   return "Write timeout";
+        case ERROR_RECEIVEDCODE:   return "Received error code";
+        case ERROR_DEVICENOTREADY: return "Device not ready";
+        case ERROR_NOTCONNECT:     return "Not connected";
+        case ERROR_INIZIALIZE:     return "Initialization error";
+        case ERROR_UNKNOWNPORT:    return "Unknown port";
+        case ERROR_CONVERTATION:   return "Conversion error";
+        case ERROR_INCORRECTPARAM: return "Incorrect parameter";
+        case ERROR_UNKNOWNDEVICE:  return "Unknown device";
+        case ERROR_RANGE:          return "Out of range";
+        case ERROR_RESET:          return "Reset error";
+        case ERROR_MEMORY:         return "Memory error";
+        default:                   return QString("Unknown (%1)").arg(code);
+        }
+    }
+
     void log(const QString& msg) { emit logStr(msg); }
     void logCmd(const QString& cmd, const QString& details = {}) {
         log(details.isEmpty() ? QString("CMD %1").arg(cmd)
@@ -49,8 +81,10 @@ private:
     void logResult(const QString& cmd, bool ok) {
         if (ok)
             log(QString("%1 → OK").arg(cmd));
-        else
-            log(QString("%1 → FAIL (err=%2)").arg(cmd).arg(getDeviceError()));
+        else {
+            const uint8_t err = getDeviceError();
+            log(QString("%1 → FAIL (err=%2: %3)").arg(cmd).arg(err).arg(errorText(err)));
+        }
     }
 
     // ===== ABI function types =====
