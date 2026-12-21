@@ -26,11 +26,13 @@ void SpectralDevices::setDeviceSettings(DeviceState* ptr)
 
 bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
 {
+    emit writeToLog(QString("Load device %1 on %2...").arg(deviceName, comPort));
     bool status = false;
     bool ok = false;
     const uint port = comPort.remove("COM").toUInt(&ok);
     if (!ok || port > 255)
     {
+        emit writeToLog(QString("ERROR: Invalid COM port: %1").arg(comPort));
         qWarning() << "Invalid COM port:" << comPort;
         return false;
     }
@@ -55,10 +57,12 @@ bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
     }
     else
     {
+        emit writeToLog(QString("ERROR: Unknown device: %1").arg(deviceName));
         qWarning() << "Unknown device:" << deviceName;
         return false;
     }
 
+    emit writeToLog(QString("Load %1: %2").arg(deviceName, status ? "OK" : "FAILED"));
     qDebug() << "init " << deviceName << " - " << status;
 
     return status;
@@ -66,9 +70,11 @@ bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
 
 bool SpectralDevices::freeAllDevices()
 {
+    emit writeToLog("Freeing all devices...");
     delete dm160;   dm160  = nullptr;
     delete ms7504;  ms7504 = nullptr;
     delete hs101;   hs101  = nullptr;
+    emit writeToLog("All devices freed");
     return true;
 }
 
@@ -86,14 +92,18 @@ void SpectralDevices::readFrame()
 {
     if (!hs101)
     {
+        emit writeToLog("ERROR: readFrame: camera is not initialized");
         qWarning() << "readFrame: camera is not initialized";
         return;
     }
+    emit writeToLog("Reading CCD frame...");
     hs101->readFrame(ccdBuffer);
+    emit writeToLog("CCD frame read complete");
 }
 
 bool SpectralDevices::setCurrWL(QString deviceName, int wl)
 {
+    // existing code unchanged, but we can add log if needed later
     bool ok = false;
     unsigned long id = 0;
     long snumber = 0;
@@ -164,10 +174,13 @@ void SpectralDevices::showWindow()
 {
     if (dm160)
         dm160->showDeviceWindowEx(0);
+    else
+        emit writeToLog("ERROR: showWindow: DM160 not loaded");
 }
 
 bool SpectralDevices::initCCD()
 {
+    emit writeToLog("Initializing CCD (HS101)...");
     // Повторная инициализация: освобождаем предыдущий экземпляр камеры
     if (hs101)
     {
@@ -182,16 +195,20 @@ bool SpectralDevices::initCCD()
     {
         delete hs101;
         hs101 = nullptr;
+        emit writeToLog("ERROR: CCD init failed");
         return false;
     }
 
+    emit writeToLog("CCD initialized OK");
     return true;
 }
 
 void SpectralDevices::setAll(const QString& device)
 {
+    emit writeToLog(QString("SetAll %1...").arg(device));
     if (!deviceS)
     {
+        emit writeToLog("ERROR: setAll: device settings storage is not set");
         qWarning() << "setAll: device settings storage is not set";
         return;
     }
@@ -205,36 +222,49 @@ void SpectralDevices::setAll(const QString& device)
     else if (device == "MS7504" || device.contains("MS7504"))
         setAll_MS7504(c);
     // todo: HS101 пока не реализован
+    else
+        emit writeToLog(QString("ERROR: setAll: unknown device %1").arg(device));
 
     deviceS->commit(device);
+    emit writeToLog(QString("SetAll %1 complete").arg(device));
 }
 
 bool SpectralDevices::read(const QString& device)
 {
+    emit writeToLog(QString("Read %1...").arg(device));
     if (!deviceS)
     {
+        emit writeToLog("ERROR: read: device settings storage is not set");
         qWarning() << "read: device settings storage is not set";
         return false;
     }
 
+    bool ok = false;
     if (device == "DM160" || device.contains("DM160"))
-        return readAll_DM160();
+        ok = readAll_DM160();
     else if (device == "MS7504" || device.contains("MS7504"))
-        return readAll_MS7504();
+        ok = readAll_MS7504();
     else if (device == "HS101" || device.contains("HS101") || device.contains("CCD"))
-        return readAll_HS101();
+        ok = readAll_HS101();
     else
     {
+        emit writeToLog(QString("ERROR: read: unknown device %1").arg(device));
         qWarning() << "read: unknown device" << device;
         return false;
     }
+    emit writeToLog(QString("Read %1: %2").arg(device, ok ? "OK" : "FAILED"));
+    return ok;
 }
 
 bool SpectralDevices::setAll_DM160(const QVariantMap& s)
 {
     if (!dm160)
+    {
+        emit writeToLog("ERROR: setAll_DM160: device not loaded");
         return false;
+    }
 
+    emit writeToLog("DM160: setting WL/GR/FLTR/SHTR...");
     // Длина волны + решётка (аналогия существующего примера)
     dm160->setWL(s.value("WL").toFloat(), s.value("GR").toInt(), false);
 
@@ -250,14 +280,19 @@ bool SpectralDevices::setAll_DM160(const QVariantMap& s)
 
     dm160->waitForDevice(30000);
     readAll_DM160();  // readback actual state (incl. auto-changed GR/FLTR) into DeviceState
+    emit writeToLog("DM160 setAll done");
     return true;
 }
 
 bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
 {
     if (!ms7504)
+    {
+        emit writeToLog("ERROR: setAll_MS7504: device not loaded");
         return false;
+    }
 
+    emit writeToLog("MS7504: setting WL/GR/FLTR/SHTR/slits/mirror...");
     // Длина волны + решётка (если есть GR)
     if (s.contains("WL"))
         ms7504->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
@@ -296,59 +331,77 @@ bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
 
     ms7504->waitForDevice(30000);
     readAll_MS7504();  // readback actual state into DeviceState
+    emit writeToLog("MS7504 setAll done");
     return true;
 }
 
 bool SpectralDevices::readAll_DM160()
 {
     if (!dm160 || !deviceS)
+    {
+        emit writeToLog("ERROR: readAll_DM160: device not loaded or no state");
         return false;
+    }
 
+    emit writeToLog("Reading DM160 state...");
     QVariantMap fromCamera = dm160->getSpectrDeviceCfg();
 
     // пишем только то, что пришло
     for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
         deviceS->setValue("DM160", it.key(), it.value());
 
+    emit writeToLog("DM160 state read OK");
     return true;
 }
 
 bool SpectralDevices::readAll_MS7504()
 {
     if (!ms7504 || !deviceS)
+    {
+        emit writeToLog("ERROR: readAll_MS7504: device not loaded or no state");
         return false;
+    }
 
+    emit writeToLog("Reading MS7504 state...");
     QVariantMap fromCamera = ms7504->getSpectrDeviceCfg();
 
     // пишем только то, что пришло и что есть в конечной структуре
     for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
         deviceS->setValue("MS7504", it.key(), it.value());
 
+    emit writeToLog("MS7504 state read OK");
     return true;
 }
 
 bool SpectralDevices::readAll_HS101()
 {
     if (!hs101 || !deviceS)
+    {
+        emit writeToLog("ERROR: readAll_HS101: camera not initialized or no state");
         return false;
+    }
 
+    emit writeToLog("Reading HS101 (CCD) parameters...");
     QVariantMap fromCamera = hs101->readCCDParam();
 
         // пишем только то, что пришло
         for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
             deviceS->setValue("HS101", it.key(), it.value());
 
+    emit writeToLog("HS101 state read OK");
     return true;
 }
 
 bool SpectralDevices::readAllDevices()
 {
+    emit writeToLog("Reading all devices...");
     bool ok = true;
 
     if (hs101)
         ok = readAll_HS101() && ok;
     else
     {
+        emit writeToLog("WARNING: readAllDevices: camera is not initialized");
         qWarning() << "readAllDevices: camera is not initialized";
         ok = false;
     }
@@ -357,6 +410,7 @@ bool SpectralDevices::readAllDevices()
         ok = readAll_DM160() && ok;
     else
     {
+        emit writeToLog("WARNING: readAllDevices: DM160 is not loaded");
         qWarning() << "readAllDevices: DM160 is not loaded";
         ok = false;
     }
@@ -365,9 +419,11 @@ bool SpectralDevices::readAllDevices()
         ok = readAll_MS7504() && ok;
     else
     {
+        emit writeToLog("WARNING: readAllDevices: MS7504 is not loaded");
         qWarning() << "readAllDevices: MS7504 is not loaded";
         ok = false;
     }
 
+    emit writeToLog(QString("Read all devices: %1").arg(ok ? "OK" : "partial/failed"));
     return ok;
 }
