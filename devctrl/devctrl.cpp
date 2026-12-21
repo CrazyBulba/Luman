@@ -21,7 +21,7 @@ bool DevCtrl::loadDll(const QString& dllPath)
     unload();
 
     if (!m_loader.load(dllPath)) {
-        emit logStr(QString("Failed to load DevCtrl DLL: %1 (%2)").arg(dllPath, m_loader.errorString()));
+        log(QString("Failed to load DevCtrl DLL: %1 (%2)").arg(dllPath, m_loader.errorString()));
         qWarning() << "Failed to load DevCtrl:" << m_loader.errorString();
         return false;
     }
@@ -118,7 +118,7 @@ bool DevCtrl::loadDll(const QString& dllPath)
 
     if (m_loader.hasMissingSymbols()) {
         const QString missing = m_loader.missingSymbols().join(", ");
-        emit logStr(QString("DevCtrl DLL missing required symbols: %1").arg(missing));
+        log(QString("DevCtrl DLL missing required symbols: %1").arg(missing));
         qWarning() << "DevCtrl missing required symbols:" << missing;
         unload();
         return false;
@@ -131,7 +131,7 @@ bool DevCtrl::loadDll(const QString& dllPath)
                                     .arg(fullDevCtrlVer[0]).arg(fullDevCtrlVer[1])
                                     .arg(fullDevCtrlVer[2]).arg(fullDevCtrlVer[3]);
             qDebug() << ver;
-            emit logStr(ver);
+            log(ver);
         }
     }
 
@@ -141,7 +141,6 @@ bool DevCtrl::loadDll(const QString& dllPath)
 
 bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, bool showWindow)
 {
-    // Повторная загрузка на тот же экземпляр: сначала корректно освобождаем предыдущее устройство
     if (m_deviceInitialized && FreeDevice)
         FreeDevice();
     m_deviceInitialized = false;
@@ -154,20 +153,19 @@ bool DevCtrl::loadDevice(HWND hwnd, uint8_t comPort, const QString& deviceName, 
 
     if (!InitDeviceEx2) {
         qWarning() << "InitDeviceEx2 is not available in" << fullPath;
-        emit logStr("InitDeviceEx2 is not available in " + fullPath);
+        log("InitDeviceEx2 is not available in " + fullPath);
         unload();
         return false;
     }
 
     m_deviceInitialized = InitDeviceEx2(hwnd, &comPort, nullptr, showWindow);
     if (!m_deviceInitialized)
-        emit logStr(QString("InitDeviceEx2 failed for %1 on COM%2").arg(deviceName).arg(comPort));
+        log(QString("InitDeviceEx2 failed for %1 on COM%2").arg(deviceName).arg(comPort));
     return m_deviceInitialized;
 }
 
 void DevCtrl::unload()
 {
-    // Сбрасываем указатели, чтобы не осталось висячих вызовов после выгрузки DLL.
     InitDevice = nullptr;
     InitDeviceEx = nullptr;
     InitDeviceEx2 = nullptr;
@@ -284,10 +282,8 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     cfg["FLTR"]      = getFiltrIndex(filtrNum);
     cfg["FLTRAUTO"]  = filterMode;
     cfg["SHTR1"]     = shutterState;
-    // Canonical names (match DeviceState / UI)
     cfg["INSLIT1"]   = slWidth1;
     cfg["OUTSLIT2"]  = slWidth2;
-    // Backward-compatible aliases
     cfg["SLIT1"]     = slWidth1;
     cfg["SLIT2"]     = slWidth2;
     cfg["CURREXIT"]  = getMirrorIndex(mirrorPos);
@@ -297,188 +293,180 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
 
 bool DevCtrl::setWL(float wl, int grat, bool resgo)
 {
-    emit logStr(QString("CMD setWL: wl=%1 grat=%2 resgo=%3").arg(wl).arg(grat).arg(resgo));
+    logCmd("setWL", QString("wl=%1 grat=%2 resgo=%3").arg(wl).arg(grat).arg(resgo));
+
     float panel = 0;
-    switch (grat)
-    {
+    switch (grat) {
     case 0: panel = PANEL_GRATING1; break;
     case 1: panel = PANEL_GRATING2; break;
     case 2: panel = PANEL_GRATING3; break;
     case 3: panel = PANEL_GRATING4; break;
     default:
-        qWarning() << "setWL: unknown grating index" << grat;
-        emit logStr(QString("ERROR setWL: unknown grating index %1").arg(grat));
+        log(QString("ERROR setWL: unknown grating index %1").arg(grat));
         return false;
     }
 
     if (!SetWaveLength) {
-        qWarning() << "SetWaveLength is not available";
-        emit logStr("ERROR setWL: SetWaveLength not available");
+        log("ERROR setWL: SetWaveLength not available");
         return false;
     }
 
     const bool ok = SetWaveLength(panel, wl, resgo);
-    emit logStr(QString("setWL result: %1").arg(ok ? "OK" : "FAIL"));
-    //TODO: расчитывать примерное время поворота решетки с учетом ее скорости и количеству шагов
-    //или GetTurretPos() - но вряд ли будет воркать
+    logResult("setWL", ok);
     waitForDevice(60000);
     return ok;
 }
 
 bool DevCtrl::setFilter(int filterIdx, int pos)
 {
-    emit logStr(QString("CMD setFilter: idx=%1 pos=%2").arg(filterIdx).arg(pos));
+    logCmd("setFilter", QString("idx=%1 pos=%2").arg(filterIdx).arg(pos));
+
     int64_t panel = PANEL_FILTER1;
-    switch (filterIdx)
-    {
+    switch (filterIdx) {
     case 0: panel = PANEL_FILTER1; break;
     case 1: panel = PANEL_FILTER2; break;
     case 2: panel = PANEL_FILTER3; break;
     case 3: panel = PANEL_FILTER4; break;
     default:
-        qWarning() << "setFilter: unknown filter index" << filterIdx;
-        emit logStr(QString("ERROR setFilter: unknown filter index %1").arg(filterIdx));
+        log(QString("ERROR setFilter: unknown filter index %1").arg(filterIdx));
         return false;
     }
+
     if (!SetFilter) {
-        qWarning() << "SetFilter is not available";
-        emit logStr("ERROR setFilter: SetFilter not available");
+        log("ERROR setFilter: SetFilter not available");
         return false;
     }
+
     const bool ok = SetFilter(panel, pos);
-    emit logStr(QString("setFilter result: %1").arg(ok ? "OK" : "FAIL"));
+    logResult("setFilter", ok);
     return ok;
 }
 
 bool DevCtrl::setFilterAuto(int filterIdx, bool autoMode)
 {
-    emit logStr(QString("CMD setFilterAuto: idx=%1 auto=%2").arg(filterIdx).arg(autoMode));
+    logCmd("setFilterAuto", QString("idx=%1 auto=%2").arg(filterIdx).arg(autoMode));
+
     int64_t panel = PANEL_FILTER1;
-    switch (filterIdx)
-    {
+    switch (filterIdx) {
     case 0: panel = PANEL_FILTER1; break;
     case 1: panel = PANEL_FILTER2; break;
     default:
-        qWarning() << "setFilterAuto: unknown filter index" << filterIdx;
-        emit logStr(QString("ERROR setFilterAuto: unknown filter index %1").arg(filterIdx));
+        log(QString("ERROR setFilterAuto: unknown filter index %1").arg(filterIdx));
         return false;
     }
+
     if (!SetFilterControl) {
-        qWarning() << "SetFilterControl is not available";
-        emit logStr("ERROR setFilterAuto: SetFilterControl not available");
+        log("ERROR setFilterAuto: SetFilterControl not available");
         return false;
     }
+
     SetFilterControl(panel, autoMode ? FC_AUTO : FC_MANUAL);
-    emit logStr("setFilterAuto sent");
+    logResult("setFilterAuto", true);
     return true;
 }
 
 bool DevCtrl::setShutter(int shutterIdx, bool open)
 {
-    emit logStr(QString("CMD setShutter: idx=%1 open=%2").arg(shutterIdx).arg(open));
+    logCmd("setShutter", QString("idx=%1 %2").arg(shutterIdx).arg(open ? "OPEN" : "CLOSE"));
+
     int64_t panel = PANEL_SHUTTER1;
-    switch (shutterIdx)
-    {
+    switch (shutterIdx) {
     case 0: panel = PANEL_SHUTTER1; break;
     case 1: panel = PANEL_SHUTTER2; break;
     case 2: panel = PANEL_SHUTTER3; break;
     case 3: panel = PANEL_SHUTTER4; break;
     default:
-        qWarning() << "setShutter: unknown shutter index" << shutterIdx;
-        emit logStr(QString("ERROR setShutter: unknown shutter index %1").arg(shutterIdx));
+        log(QString("ERROR setShutter: unknown shutter index %1").arg(shutterIdx));
         return false;
     }
+
     bool ok = false;
     if (open) {
-        if (!OpenShutter) { 
-            qWarning() << "OpenShutter is not available"; 
-            emit logStr("ERROR setShutter: OpenShutter not available");
-            return false; 
+        if (!OpenShutter) {
+            log("ERROR setShutter: OpenShutter not available");
+            return false;
         }
         ok = OpenShutter(panel, true);
     } else {
-        if (!CloseShutter) { 
-            qWarning() << "CloseShutter is not available"; 
-            emit logStr("ERROR setShutter: CloseShutter not available");
-            return false; 
+        if (!CloseShutter) {
+            log("ERROR setShutter: CloseShutter not available");
+            return false;
         }
         ok = CloseShutter(panel, true);
     }
-    emit logStr(QString("setShutter result: %1").arg(ok ? "OK" : "FAIL"));
+
+    logResult("setShutter", ok);
     return ok;
 }
 
 bool DevCtrl::setSlitWidth(int slitIdx, float width)
 {
-    emit logStr(QString("CMD setSlitWidth: idx=%1 width=%2").arg(slitIdx).arg(width));
+    logCmd("setSlitWidth", QString("idx=%1 width=%2").arg(slitIdx).arg(width));
+
     int64_t panel = PANEL_SLIT1;
-    switch (slitIdx)
-    {
+    switch (slitIdx) {
     case 0: panel = PANEL_SLIT1; break;
     case 1: panel = PANEL_SLIT2; break;
     case 2: panel = PANEL_SLIT3; break;
     case 3: panel = PANEL_SLIT4; break;
     default:
-        qWarning() << "setSlitWidth: unknown slit index" << slitIdx;
-        emit logStr(QString("ERROR setSlitWidth: unknown slit index %1").arg(slitIdx));
+        log(QString("ERROR setSlitWidth: unknown slit index %1").arg(slitIdx));
         return false;
     }
+
     if (!SetSlitWidth) {
-        qWarning() << "SetSlitWidth is not available";
-        emit logStr("ERROR setSlitWidth: SetSlitWidth not available");
+        log("ERROR setSlitWidth: SetSlitWidth not available");
         return false;
     }
+
     const bool ok = SetSlitWidth(panel, width);
-    emit logStr(QString("setSlitWidth result: %1").arg(ok ? "OK" : "FAIL"));
+    logResult("setSlitWidth", ok);
     return ok;
 }
 
 bool DevCtrl::setMirror(int mirrorIdx, int pos)
 {
-    emit logStr(QString("CMD setMirror: idx=%1 pos=%2").arg(mirrorIdx).arg(pos));
+    logCmd("setMirror", QString("idx=%1 pos=%2").arg(mirrorIdx).arg(pos));
+
     int64_t panel = PANEL_MIRROR1;
-    switch (mirrorIdx)
-    {
+    switch (mirrorIdx) {
     case 0: panel = PANEL_MIRROR1; break;
     case 1: panel = PANEL_MIRROR2; break;
     case 2: panel = PANEL_MIRROR3; break;
     case 3: panel = PANEL_MIRROR4; break;
     default:
-        qWarning() << "setMirror: unknown mirror index" << mirrorIdx;
-        emit logStr(QString("ERROR setMirror: unknown mirror index %1").arg(mirrorIdx));
+        log(QString("ERROR setMirror: unknown mirror index %1").arg(mirrorIdx));
         return false;
     }
+
     if (!SetMirror) {
-        qWarning() << "SetMirror is not available";
-        emit logStr("ERROR setMirror: SetMirror not available");
+        log("ERROR setMirror: SetMirror not available");
         return false;
     }
+
     const bool ok = SetMirror(panel, pos);
-    emit logStr(QString("setMirror result: %1").arg(ok ? "OK" : "FAIL"));
+    logResult("setMirror", ok);
     return ok;
 }
 
 bool DevCtrl::waitForDevice(int timeoutMs)
 {
     if (!IsOperationFinished) {
-        qWarning() << "IsOperationFinished is not available";
-        emit logStr("ERROR waitForDevice: IsOperationFinished not available");
+        log("ERROR waitForDevice: IsOperationFinished not available");
         return false;
     }
 
     QElapsedTimer t;
     t.start();
-    while (t.elapsed() < timeoutMs)
-    {
-        if (IsOperationFinished())
-        {
-            emit logStr(QString("waitForDevice: finished in %1 ms").arg(t.elapsed()));
+    while (t.elapsed() < timeoutMs) {
+        if (IsOperationFinished()) {
+            log(QString("waitForDevice finished in %1 ms").arg(t.elapsed()));
             return true;
         }
         QThread::msleep(50);
     }
-    qWarning() << "waitForDevice timeout";
-    emit logStr(QString("ERROR waitForDevice: timeout after %1 ms").arg(timeoutMs));
+
+    log(QString("ERROR waitForDevice timeout after %1 ms").arg(timeoutMs));
     return false;
 }
 
@@ -507,5 +495,5 @@ void DevCtrl::showDeviceWindowEx(int64_t panel)
     if (ShowDeviceWindowEx)
         ShowDeviceWindowEx(panel);
     else
-        qWarning() << "ShowDeviceWindowEx is not available";
+        log("ERROR showDeviceWindowEx: not available");
 }
