@@ -41,6 +41,15 @@ signals:
     void logStr(const QString &str);
 
 private:
+    void log(const QString& msg) { emit logStr(msg); }
+    void logCmd(const QString& cmd, const QString& details = {}) {
+        log(details.isEmpty() ? QString("CMD %1").arg(cmd)
+                              : QString("CMD %1 | %2").arg(cmd, details));
+    }
+    void logResult(const QString& cmd, bool ok) {
+        log(QString("%1 → %2").arg(cmd, ok ? "OK" : "FAIL"));
+    }
+
     // ===== ABI function types =====
     using InitDeviceFn              = bool (__stdcall *)(HWND);
     using InitDeviceExFn            = bool (__stdcall *)(HWND, uint8_t*, const char*);
