@@ -95,7 +95,8 @@ private:
     }
 
     // ===== ABI function types =====
-    using InitFn                 = bool     (__stdcall *)(const char* ipAddress);
+    // psiccd2_Init: no parameters (initializes internal library state only)
+    using InitFn                 = bool     (__stdcall *)();
     using GetDevCountFn          = long     (__stdcall *)(long* devCount);
     using OpenDeviceFn           = long     (__stdcall *)(long devNum, TPSIControllerInfoV2* ctrl, TPSICameraInfoV2* cam);
     using CloseDeviceFn          = bool     (__stdcall *)(long id);
