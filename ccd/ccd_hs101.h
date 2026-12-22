@@ -94,11 +94,12 @@ private:
         log(QString("%1 → FAIL (%2)").arg(context, details));
     }
 
-    // Quick reachability check (ICMP ping with short timeout)
+    // Low-level connection guard (ICMP, short timeout). Call before any network ABI function.
+    bool ensureConnected(const char* op = nullptr);
+
     static bool isHostReachable(const QString& ip, int timeoutMs = 800);
 
     // ===== ABI function types =====
-    // Practice: Init requires a valid IP and returns true only if the camera responds.
     using InitFn                 = bool     (__stdcall *)(const char* ipAddress);
     using GetDevCountFn          = long     (__stdcall *)(long* devCount);
     using OpenDeviceFn           = long     (__stdcall *)(long devNum, TPSIControllerInfoV2* ctrl, TPSICameraInfoV2* cam);
@@ -237,6 +238,7 @@ private:
 
     DllResolve m_loader;
     bool m_opened = false;
+    QString m_ipAddress;
 
     TPSICameraInfoV2* camInfo = nullptr;
     TPSIControllerInfoV2* mcuInfo = nullptr;
