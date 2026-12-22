@@ -48,8 +48,8 @@ signals:
     void readAllDone(const QVariantMap& dm160_settings, const QVariantMap& ms7504_settings, const QVariantMap& hs101_settings);
     void writeToLog(const QString &str);
 
-    //
-
+private slots:
+    void onDeviceLog(const QString &str);
 
 private:
 
