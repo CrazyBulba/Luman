@@ -2,6 +2,8 @@
 #include "ccd_hs101.h"
 #include <QDebug>
 #include <QVector>
+#include <QThread>
+#include <QElapsedTimer>
 
 bool CCD_HS101::loadDll()
 {
@@ -131,14 +133,29 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
 
     allocateStructs();
 
+    // Известная проблема psi_ccd2.dll: Init может зависнуть навсегда,
+    // если камера недоступна по сети (нет таймаута на сокетах).
+    // Логируем явно и даём возможность пропустить сетевой Init при отсутствии камеры.
+    log(QString("CCD: calling Init(%1)... (may hang if camera offline)").arg(ipAddress));
+
+    // Если IP пустой или специальный маркер — пропускаем сетевой вызов
+    if (ipAddress.isEmpty() || ipAddress == "skip" || ipAddress == "none")
+    {
+        log("CCD: skipping network Init (camera not connected)");
+        m_opened = false;
+        return true; // библиотека загружена, но устройство не открыто
+    }
+
     const QByteArray ip = ipAddress.toLatin1();
     const bool ok = Init(ip.constData());
+
     if (!ok)
     {
         logError("CCD Init " + ipAddress, PSI_ACK_ERROR);
         return false;
     }
 
+    log("CCD: Init returned OK, opening device...");
     deviceId = OpenDevice(0, mcuInfo, camInfo);
     m_opened = (deviceId >= 0);
     if (!m_opened)
@@ -400,7 +417,7 @@ bool CCD_HS101::setParameters(const TPSICameraParamsV2& params)
         return false;
     }
     log("CMD setParameters (exposure/speed/mode...)");
-    TPSICameraParamsV2 p = params; // mutable copy for the ABI
+    TPSICameraParamsV2 p = params;
     const long res = SetParameters(deviceId, &p);
     if (res != PSI_ACK_NO_ERROR)
     {
