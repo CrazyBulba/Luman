@@ -133,29 +133,26 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
 
     allocateStructs();
 
-    // Известная проблема psi_ccd2.dll: Init может зависнуть навсегда,
-    // если камера недоступна по сети (нет таймаута на сокетах).
-    // Логируем явно и даём возможность пропустить сетевой Init при отсутствии камеры.
-    log(QString("CCD: calling Init(%1)... (may hang if camera offline)").arg(ipAddress));
-
-    // Если IP пустой или специальный маркер — пропускаем сетевой вызов
-    if (ipAddress.isEmpty() || ipAddress == "skip" || ipAddress == "none")
-    {
-        log("CCD: skipping network Init (camera not connected)");
-        m_opened = false;
-        return true; // библиотека загружена, но устройство не открыто
-    }
-
-    const QByteArray ip = ipAddress.toLatin1();
-    const bool ok = Init(ip.constData());
-
+    // psiccd2_Init — без параметров (только инициализация внутренних переменных библиотеки).
+    // По документации должна выполняться даже без подключённой камеры.
+    log("CCD: calling Init()...");
+    const bool ok = Init();
     if (!ok)
     {
-        logError("CCD Init " + ipAddress, PSI_ACK_ERROR);
+        logError("CCD Init", PSI_ACK_ERROR);
         return false;
     }
+    log("CCD: Init OK");
 
-    log("CCD: Init returned OK, opening device...");
+    // Если IP не задан или специальный маркер — не пытаемся открывать устройство
+    if (ipAddress.isEmpty() || ipAddress == "skip" || ipAddress == "none")
+    {
+        log("CCD: library initialized, device open skipped (no IP / camera offline)");
+        m_opened = false;
+        return true;
+    }
+
+    log(QString("CCD: opening device (IP context: %1)...").arg(ipAddress));
     deviceId = OpenDevice(0, mcuInfo, camInfo);
     m_opened = (deviceId >= 0);
     if (!m_opened)
