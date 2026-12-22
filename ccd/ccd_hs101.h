@@ -27,6 +27,12 @@ public:
     bool readFrame(uint16_t *ccdBuffer);
     QVariantMap readCCDParam();
 
+    // High-level setters (log + error handling)
+    bool setGain(double value);
+    bool setOffset(double value);
+    bool setCooling(bool on, int temperatureC = 0);
+    bool setParameters(const TPSICameraParamsV2& params);
+
 signals:
     void logStr(const QString &str);
 
