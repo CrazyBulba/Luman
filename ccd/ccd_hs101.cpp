@@ -2,6 +2,44 @@
 #include "ccd_hs101.h"
 #include <QDebug>
 #include <QVector>
+#include <winsock2.h>
+#include <iphlpapi.h>
+#include <icmpapi.h>
+#pragma comment(lib, "iphlpapi.lib")
+#pragma comment(lib, "ws2_32.lib")
+
+bool CCD_HS101::isHostReachable(const QString& ip, int timeoutMs)
+{
+    if (ip.isEmpty())
+        return false;
+
+    const QByteArray ipBa = ip.toLatin1();
+    unsigned long addr = inet_addr(ipBa.constData());
+    if (addr == INADDR_NONE)
+        return false;
+
+    HANDLE hIcmp = IcmpCreateFile();
+    if (hIcmp == INVALID_HANDLE_VALUE)
+        return false;
+
+    char sendData[32] = "ping";
+    DWORD replySize = sizeof(ICMP_ECHO_REPLY) + sizeof(sendData);
+    QByteArray replyBuf(replySize, 0);
+
+    DWORD ret = IcmpSendEcho(
+        hIcmp,
+        addr,
+        sendData,
+        sizeof(sendData),
+        nullptr,
+        replyBuf.data(),
+        replySize,
+        static_cast<DWORD>(timeoutMs)
+    );
+
+    IcmpCloseHandle(hIcmp);
+    return (ret != 0);
+}
 
 bool CCD_HS101::loadDll()
 {
@@ -131,6 +169,22 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
 
     allocateStructs();
 
+    if (ipAddress.isEmpty())
+    {
+        log("CCD: empty IP — skipping Init");
+        return false;
+    }
+
+    // Короткий пинг (~2 с). Если нет ответа — не вызываем Init (иначе может зависнуть).
+    log(QString("CCD: checking host %1 (timeout 2s)...").arg(ipAddress));
+    if (!isHostReachable(ipAddress, 2000))
+    {
+        log(QString("CCD: no reply from %1 — skipping Init").arg(ipAddress));
+        m_opened = false;
+        return false;
+    }
+
+    log(QString("CCD: host reachable, calling Init(%1)...").arg(ipAddress));
     const QByteArray ip = ipAddress.toLatin1();
     const bool ok = Init(ip.constData());
     if (!ok)
@@ -400,7 +454,7 @@ bool CCD_HS101::setParameters(const TPSICameraParamsV2& params)
         return false;
     }
     log("CMD setParameters (exposure/speed/mode...)");
-    TPSICameraParamsV2 p = params; // mutable copy for the ABI
+    TPSICameraParamsV2 p = params;
     const long res = SetParameters(deviceId, &p);
     if (res != PSI_ACK_NO_ERROR)
     {
