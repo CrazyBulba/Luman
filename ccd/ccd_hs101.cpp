@@ -4,6 +4,44 @@
 #include <QVector>
 #include <QThread>
 #include <QElapsedTimer>
+#include <winsock2.h>
+#include <iphlpapi.h>
+#include <icmpapi.h>
+#pragma comment(lib, "iphlpapi.lib")
+#pragma comment(lib, "ws2_32.lib")
+
+bool CCD_HS101::isHostReachable(const QString& ip, int timeoutMs)
+{
+    if (ip.isEmpty())
+        return false;
+
+    const QByteArray ipBa = ip.toLatin1();
+    unsigned long addr = inet_addr(ipBa.constData());
+    if (addr == INADDR_NONE)
+        return false;
+
+    HANDLE hIcmp = IcmpCreateFile();
+    if (hIcmp == INVALID_HANDLE_VALUE)
+        return false;
+
+    char sendData[32] = "ping";
+    DWORD replySize = sizeof(ICMP_ECHO_REPLY) + sizeof(sendData);
+    QByteArray replyBuf(replySize, 0);
+
+    DWORD ret = IcmpSendEcho(
+        hIcmp,
+        addr,
+        sendData,
+        sizeof(sendData),
+        nullptr,
+        replyBuf.data(),
+        replySize,
+        static_cast<DWORD>(timeoutMs)
+    );
+
+    IcmpCloseHandle(hIcmp);
+    return (ret != 0);
+}
 
 bool CCD_HS101::loadDll()
 {
@@ -133,26 +171,33 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
 
     allocateStructs();
 
-    // psiccd2_Init — без параметров (только инициализация внутренних переменных библиотеки).
-    // По документации должна выполняться даже без подключённой камеры.
-    log("CCD: calling Init()...");
-    const bool ok = Init();
-    if (!ok)
-    {
-        logError("CCD Init", PSI_ACK_ERROR);
-        return false;
-    }
-    log("CCD: Init OK");
-
-    // Если IP не задан или специальный маркер — не пытаемся открывать устройство
     if (ipAddress.isEmpty() || ipAddress == "skip" || ipAddress == "none")
     {
-        log("CCD: library initialized, device open skipped (no IP / camera offline)");
+        log("CCD: no IP given — skipping Init/Open");
         m_opened = false;
         return true;
     }
 
-    log(QString("CCD: opening device (IP context: %1)...").arg(ipAddress));
+    // Короткий пинг, чтобы не зависать в Init, если хоста нет
+    log(QString("CCD: checking host %1...").arg(ipAddress));
+    if (!isHostReachable(ipAddress, 800))
+    {
+        log(QString("CCD: host %1 is not reachable — skipping Init").arg(ipAddress));
+        m_opened = false;
+        return false;
+    }
+
+    log(QString("CCD: calling Init(%1)...").arg(ipAddress));
+    const QByteArray ip = ipAddress.toLatin1();
+    const bool ok = Init(ip.constData());
+    if (!ok)
+    {
+        logError("CCD Init " + ipAddress, PSI_ACK_ERROR);
+        return false;
+    }
+    log("CCD: Init OK");
+
+    log("CCD: opening device...");
     deviceId = OpenDevice(0, mcuInfo, camInfo);
     m_opened = (deviceId >= 0);
     if (!m_opened)
