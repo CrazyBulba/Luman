@@ -20,10 +20,11 @@ LogWindow::~LogWindow()
 
 void LogWindow::appendStr(const QString &str)
 {
-    QString a = str;
-  ui->plainTextEdit->moveCursor(QTextCursor::End);
-  ui->plainTextEdit->insertPlainText(str);
+    if (str.isEmpty())
+        return;
 
+    // appendPlainText adds the text + newline and scrolls to the end
+    ui->plainTextEdit->appendPlainText(str);
 }
 
 void LogWindow::closeEvent(QCloseEvent *event)
