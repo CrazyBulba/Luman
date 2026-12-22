@@ -94,9 +94,12 @@ private:
         log(QString("%1 → FAIL (%2)").arg(context, details));
     }
 
+    // Quick reachability check (ICMP ping with short timeout)
+    static bool isHostReachable(const QString& ip, int timeoutMs = 800);
+
     // ===== ABI function types =====
-    // psiccd2_Init: no parameters (initializes internal library state only)
-    using InitFn                 = bool     (__stdcall *)();
+    // Practice: Init requires a valid IP and returns true only if the camera responds.
+    using InitFn                 = bool     (__stdcall *)(const char* ipAddress);
     using GetDevCountFn          = long     (__stdcall *)(long* devCount);
     using OpenDeviceFn           = long     (__stdcall *)(long devNum, TPSIControllerInfoV2* ctrl, TPSICameraInfoV2* cam);
     using CloseDeviceFn          = bool     (__stdcall *)(long id);
