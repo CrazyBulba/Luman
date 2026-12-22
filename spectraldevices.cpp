@@ -8,15 +8,20 @@
 SpectralDevices::SpectralDevices(QObject *parent)
     : QObject(parent)
 {
-dm160 = new DevCtrl;
-connect(dm160, &DevCtrl::logStr, this,&SpectralDevices::writeToLog);
-ms7504 = new DevCtrl;
-connect(ms7504, &DevCtrl::logStr, this,&SpectralDevices::writeToLog);
+    dm160 = new DevCtrl;
+    connect(dm160, &DevCtrl::logStr, this, &SpectralDevices::onDeviceLog);
+    ms7504 = new DevCtrl;
+    connect(ms7504, &DevCtrl::logStr, this, &SpectralDevices::onDeviceLog);
 }
 
 SpectralDevices::~SpectralDevices()
 {
     freeAllDevices();
+}
+
+void SpectralDevices::onDeviceLog(const QString &str)
+{
+    emit writeToLog(str);
 }
 
 void SpectralDevices::setDeviceSettings(DeviceState* ptr)
@@ -42,7 +47,7 @@ bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
         if (!dm160)
         {
             dm160 = new DevCtrl;
-            connect(dm160, &DevCtrl::logStr, this, &SpectralDevices::writeToLog);
+            connect(dm160, &DevCtrl::logStr, this, &SpectralDevices::onDeviceLog);
         }
         status = dm160->loadDevice(hwnd, static_cast<uint8_t>(port), deviceName, true);
     }
@@ -51,7 +56,7 @@ bool SpectralDevices::load(QString deviceName, QString comPort, HWND hwnd)
         if (!ms7504)
         {
             ms7504 = new DevCtrl;
-            connect(ms7504, &DevCtrl::logStr, this, &SpectralDevices::writeToLog);
+            connect(ms7504, &DevCtrl::logStr, this, &SpectralDevices::onDeviceLog);
         }
         status = ms7504->loadDevice(hwnd, static_cast<uint8_t>(port), deviceName, true);
     }
@@ -189,7 +194,7 @@ bool SpectralDevices::initCCD()
     }
 
     hs101 = new CCD_HS101;
-    connect(hs101, &CCD_HS101::logStr, this, &SpectralDevices::writeToLog);
+    connect(hs101, &CCD_HS101::logStr, this, &SpectralDevices::onDeviceLog);
 
     if (!hs101->loadDll() || !hs101->loadCamera())
     {
