@@ -2,6 +2,8 @@
 #include "ccd_hs101.h"
 #include <QDebug>
 #include <QVector>
+#include <QThread>
+#include <atomic>
 #include <winsock2.h>
 #include <iphlpapi.h>
 #include <icmpapi.h>
@@ -204,8 +206,34 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
     }
 
     log(QString("CCD: host reachable, calling Init(%1)...").arg(ipAddress));
+
+    // Init может зависать на несколько минут, если камера держит мёртвый TCP-сокет
+    // после отключения кабеля. Вызываем в отдельном потоке с таймаутом.
     const QByteArray ip = ipAddress.toLatin1();
-    const bool ok = Init(ip.constData());
+    std::atomic<bool> done{false};
+    std::atomic<bool> ok{false};
+
+    QThread* thr = QThread::create([this, ip, &done, &ok]() {
+        ok = Init(ip.constData());
+        done = true;
+    });
+    thr->start();
+
+    const int timeoutMs = 15000; // 15 с
+    if (!thr->wait(timeoutMs))
+    {
+        log("CCD: Init is hanging for more than 15 s.");
+        log("This usually happens after unplugging and re-plugging the camera cable:");
+        log("  the camera's TCP stack is still holding a dead session and ignores new connections");
+        log("  until its internal timeout expires (typically 2–5 minutes).");
+        log("What to do: wait a few minutes and try Init again, or power-cycle the camera.");
+        thr->quit();
+        thr->deleteLater(); // поток завершится сам, когда Init вернётся
+        m_opened = false;
+        return false;
+    }
+
+    thr->deleteLater();
     if (!ok)
     {
         logError("CCD Init " + ipAddress, PSI_ACK_ERROR);
@@ -365,7 +393,6 @@ QVariantMap CCD_HS101::readCCDParam()
     if (!camParam || !camState || !scanParam)
         return s;
 
-    // Проверяем коды возврата DLL. При обрыве они должны вернуть ошибку.
     if (GetParameters)
     {
         const long res = GetParameters(deviceId, camParam, scanParam);
@@ -395,10 +422,7 @@ QVariantMap CCD_HS101::readCCDParam()
     {
         const long res = GetRegions(deviceId, &lRegCount, reinterpret_cast<TPSICCDRegionsV2*>(regList));
         if (res != PSI_ACK_NO_ERROR)
-        {
             logError("GetRegions", res);
-            // не фатально — продолжаем, но логируем
-        }
     }
 
     if (GetGain)
@@ -414,7 +438,6 @@ QVariantMap CCD_HS101::readCCDParam()
             logError("GetOffset", res);
     }
 
-    // Если дошли сюда — основные вызовы прошли
     s["Gain"]         = gainV;
     s["Offset"]       = offsetV;
     s["Bits"]         = camParam->wBits;
