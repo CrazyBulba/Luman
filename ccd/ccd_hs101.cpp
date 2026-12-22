@@ -41,6 +41,26 @@ bool CCD_HS101::isHostReachable(const QString& ip, int timeoutMs)
     return (ret != 0);
 }
 
+bool CCD_HS101::ensureConnected(const char* op)
+{
+    if (!m_opened || m_ipAddress.isEmpty())
+    {
+        if (op)
+            log(QString("ERROR %1: camera not open").arg(op));
+        return false;
+    }
+
+    // Короткий пинг перед любой сетевой командой. Если хост пропал — не идём в DLL.
+    if (!isHostReachable(m_ipAddress, 1000))
+    {
+        const QString what = op ? QString(op) : QStringLiteral("operation");
+        log(QString("CCD: connection lost (%1) — %2 aborted").arg(m_ipAddress, what));
+        m_opened = false;
+        return false;
+    }
+    return true;
+}
+
 bool CCD_HS101::loadDll()
 {
     if (m_loader.isLoaded())
@@ -168,6 +188,7 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
     }
 
     allocateStructs();
+    m_ipAddress = ipAddress;
 
     if (ipAddress.isEmpty())
     {
@@ -175,7 +196,6 @@ bool CCD_HS101::loadCamera(const QString& ipAddress)
         return false;
     }
 
-    // Короткий пинг (~2 с). Если нет ответа — не вызываем Init (иначе может зависнуть).
     log(QString("CCD: checking host %1 (timeout 2s)...").arg(ipAddress));
     if (!isHostReachable(ipAddress, 2000))
     {
@@ -280,11 +300,8 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
 {
     if (!ccdBuffer)
         return false;
-    if (!m_opened)
-    {
-        log("ERROR readFrame: camera is not opened");
+    if (!ensureConnected("readFrame"))
         return false;
-    }
     if (!SetAcqMode || !StartWaitMeasure || !GetData)
     {
         log("ERROR readFrame: required functions not available");
@@ -341,7 +358,9 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
 QVariantMap CCD_HS101::readCCDParam()
 {
     QVariantMap s;
-    if (!m_opened || !camParam || !camState || !scanParam || !regList || !motorState || !lampState)
+    if (!ensureConnected("readCCDParam"))
+        return s;
+    if (!camParam || !camState || !scanParam || !regList || !motorState || !lampState)
         return s;
 
     if (GetParameters)
@@ -370,9 +389,11 @@ QVariantMap CCD_HS101::readCCDParam()
 
 bool CCD_HS101::setGain(double value)
 {
-    if (!m_opened || !SetGain)
+    if (!ensureConnected("setGain"))
+        return false;
+    if (!SetGain)
     {
-        log("ERROR setGain: camera not open or function missing");
+        log("ERROR setGain: function missing");
         return false;
     }
     log(QString("CMD setGain: %1").arg(value));
@@ -388,9 +409,11 @@ bool CCD_HS101::setGain(double value)
 
 bool CCD_HS101::setOffset(double value)
 {
-    if (!m_opened || !SetOffset)
+    if (!ensureConnected("setOffset"))
+        return false;
+    if (!SetOffset)
     {
-        log("ERROR setOffset: camera not open or function missing");
+        log("ERROR setOffset: function missing");
         return false;
     }
     log(QString("CMD setOffset: %1").arg(value));
@@ -406,11 +429,9 @@ bool CCD_HS101::setOffset(double value)
 
 bool CCD_HS101::setCooling(bool on, int temperatureC)
 {
-    if (!m_opened)
-    {
-        log("ERROR setCooling: camera not open");
+    if (!ensureConnected("setCooling"))
         return false;
-    }
+
     if (on)
     {
         if (!SetCoolingOn)
@@ -448,9 +469,11 @@ bool CCD_HS101::setCooling(bool on, int temperatureC)
 
 bool CCD_HS101::setParameters(const TPSICameraParamsV2& params)
 {
-    if (!m_opened || !SetParameters)
+    if (!ensureConnected("setParameters"))
+        return false;
+    if (!SetParameters)
     {
-        log("ERROR setParameters: camera not open or function missing");
+        log("ERROR setParameters: function missing");
         return false;
     }
     log("CMD setParameters (exposure/speed/mode...)");
