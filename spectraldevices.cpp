@@ -103,6 +103,7 @@ void SpectralDevices::readFrame()
 
 bool SpectralDevices::setCurrWL(QString deviceName, int wl)
 {
+    // existing code unchanged, but we can add log if needed later
     bool ok = false;
     unsigned long id = 0;
     long snumber = 0;
@@ -180,6 +181,7 @@ void SpectralDevices::showWindow()
 bool SpectralDevices::initCCD()
 {
     emit writeToLog("Initializing CCD (HS101)...");
+    // Повторная инициализация: освобождаем предыдущий экземпляр камеры
     if (hs101)
     {
         delete hs101;
@@ -213,12 +215,13 @@ void SpectralDevices::setAll(const QString& device)
     auto c  = deviceS->deviceParamCurr(device);
     auto p = deviceS->deviceParamPrev(device);
 
+    // todo: добавить метод сравнялка
+
     if (device == "DM160" || device.contains("DM160"))
         setAll_DM160(c);
     else if (device == "MS7504" || device.contains("MS7504"))
         setAll_MS7504(c);
-    else if (device == "HS101" || device.contains("HS101") || device.contains("CCD"))
-        setAll_HS101(c);
+    // todo: HS101 пока не реализован
     else
         emit writeToLog(QString("ERROR: setAll: unknown device %1").arg(device));
 
@@ -262,18 +265,21 @@ bool SpectralDevices::setAll_DM160(const QVariantMap& s)
     }
 
     emit writeToLog("DM160: setting WL/GR/FLTR/SHTR...");
+    // Длина волны + решётка (аналогия существующего примера)
     dm160->setWL(s.value("WL").toFloat(), s.value("GR").toInt(), false);
 
+    // Фильтр
     if (s.contains("FLTR"))
         dm160->setFilter(0, s.value("FLTR").toInt());
     if (s.contains("FLTRAUTO"))
         dm160->setFilterAuto(0, s.value("FLTRAUTO").toBool());
 
+    // Затвор
     if (s.contains("SHTR1"))
         dm160->setShutter(0, s.value("SHTR1").toBool());
 
     dm160->waitForDevice(30000);
-    readAll_DM160();
+    readAll_DM160();  // readback actual state (incl. auto-changed GR/FLTR) into DeviceState
     emit writeToLog("DM160 setAll done");
     return true;
 }
@@ -287,80 +293,45 @@ bool SpectralDevices::setAll_MS7504(const QVariantMap& s)
     }
 
     emit writeToLog("MS7504: setting WL/GR/FLTR/SHTR/slits/mirror...");
+    // Длина волны + решётка (если есть GR)
     if (s.contains("WL"))
         ms7504->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
 
+    // Фильтр
     if (s.contains("FLTR"))
         ms7504->setFilter(0, s.value("FLTR").toInt());
     if (s.contains("FLTRAUTO"))
         ms7504->setFilterAuto(0, s.value("FLTRAUTO").toBool());
 
+    // Затворы
     if (s.contains("SHTR1"))
         ms7504->setShutter(0, s.value("SHTR1").toBool());
     if (s.contains("SHTR2"))
         ms7504->setShutter(1, s.value("SHTR2").toBool());
 
+    // Щели (ключи из UI: INSLIT1 / OUTSLIT2)
     if (s.contains("INSLIT1"))
         ms7504->setSlitWidth(0, s.value("INSLIT1").toFloat());
     if (s.contains("OUTSLIT2"))
         ms7504->setSlitWidth(1, s.value("OUTSLIT2").toFloat());
+    // фолбэк на старые ключи
     if (s.contains("SLT1"))
         ms7504->setSlitWidth(0, s.value("SLT1").toFloat());
     if (s.contains("SLT2"))
         ms7504->setSlitWidth(1, s.value("SLT2").toFloat());
 
+    // Зеркало / exit
     if (s.contains("Mirror"))
         ms7504->setMirror(0, s.value("Mirror").toInt());
     if (s.contains("CURREXIT"))
         ms7504->setMirror(0, s.value("CURREXIT").toInt());
 
+    // SYNC — пока как флаг состояния (если нужен отдельный вызов — уточнить по документации DLL)
+    // if (s.contains("SYNC")) { ... }
+
     ms7504->waitForDevice(30000);
-    readAll_MS7504();
+    readAll_MS7504();  // readback actual state into DeviceState
     emit writeToLog("MS7504 setAll done");
-    return true;
-}
-
-bool SpectralDevices::setAll_HS101(const QVariantMap& s)
-{
-    if (!hs101)
-    {
-        emit writeToLog("ERROR: setAll_HS101: camera not initialized");
-        return false;
-    }
-
-    emit writeToLog("HS101: applying parameters from DeviceState...");
-
-    // Gain / Offset
-    if (s.contains("Gain"))
-        hs101->setGain(s.value("Gain").toDouble());
-    if (s.contains("Offset"))
-        hs101->setOffset(s.value("Offset").toDouble());
-
-    // Cooling
-    bool coolingOn = s.value("Cooling", false).toBool();
-    int temp = s.value("Temperature", s.value("SensorTemp", 0)).toInt();
-    if (s.contains("Cooling") || s.contains("Temperature"))
-        hs101->setCooling(coolingOn, temp);
-
-    // Exposure / ReadoutSpeed / StandardMode via SetParameters
-    // Берём текущие параметры как базу, поверх накладываем то, что есть в DeviceState
-    QVariantMap curr = hs101->readCCDParam();
-    TPSICameraParamsV2 params{};
-    params.wExpValue         = s.value("Exposure", curr.value("Exposure", 100)).toUInt();
-    params.wExpUnit          = s.value("ExpUnit", curr.value("ExpUnit", PSI_CCD_UNIT_MSEK)).toUInt();
-    params.lReadoutSpeed     = s.value("ReadoutSpeed", curr.value("ReadoutSpeed", 0)).toInt();
-    params.wCCDStandardMode  = s.value("StandardMode", curr.value("StandardMode", 0)).toUInt();
-    params.wBits             = s.value("Bits", curr.value("Bits", PSI_CCD_DATA_16BIT)).toUInt();
-    // остальные поля оставляем нулями / дефолтами — при необходимости расширим
-
-    if (s.contains("Exposure") || s.contains("ReadoutSpeed") || s.contains("StandardMode") || s.contains("Bits"))
-        hs101->setParameters(params);
-
-    // TODO: Regions / Binning / Averages — добавить по мере необходимости (SetRegions)
-
-    // Readback
-    readAll_HS101();
-    emit writeToLog("HS101 setAll done");
     return true;
 }
 
@@ -375,6 +346,7 @@ bool SpectralDevices::readAll_DM160()
     emit writeToLog("Reading DM160 state...");
     QVariantMap fromCamera = dm160->getSpectrDeviceCfg();
 
+    // пишем только то, что пришло
     for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
         deviceS->setValue("DM160", it.key(), it.value());
 
@@ -393,6 +365,7 @@ bool SpectralDevices::readAll_MS7504()
     emit writeToLog("Reading MS7504 state...");
     QVariantMap fromCamera = ms7504->getSpectrDeviceCfg();
 
+    // пишем только то, что пришло и что есть в конечной структуре
     for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
         deviceS->setValue("MS7504", it.key(), it.value());
 
@@ -411,8 +384,9 @@ bool SpectralDevices::readAll_HS101()
     emit writeToLog("Reading HS101 (CCD) parameters...");
     QVariantMap fromCamera = hs101->readCCDParam();
 
-    for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
-        deviceS->setValue("HS101", it.key(), it.value());
+        // пишем только то, что пришло
+        for (auto it = fromCamera.begin(); it != fromCamera.end(); ++it)
+            deviceS->setValue("HS101", it.key(), it.value());
 
     emit writeToLog("HS101 state read OK");
     return true;
