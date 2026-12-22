@@ -17,6 +17,7 @@ SOURCES += \
     logwindow.cpp \
     main.cpp \
     mainwindow.cpp \
+    measengine.cpp \
     spectraldevices.cpp \
     viewer/SpectrumView.cpp \
     viewer/qcustomplot.cpp
@@ -33,6 +34,7 @@ HEADERS += \
     dllresolve.h \
     logwindow.h \
     mainwindow.h \
+    measengine.h \
     spectraldevices.h \
     viewer/SpectrumView.h \
     viewer/qcustomplot.h
