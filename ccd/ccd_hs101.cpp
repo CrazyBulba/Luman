@@ -308,6 +308,105 @@ QVariantMap CCD_HS101::readCCDParam()
     s["Exposure"]     = camParam->wExpValue;
     s["ExpUnit"]      = camParam->wExpUnit;
     s["StandardMode"] = camParam->wCCDStandardMode;
+    s["CoolingState"] = camState->lCoolingState;
+    s["SensorTemp"]   = camState->lSensor1Temp;
 
     return s;
+}
+
+bool CCD_HS101::setGain(double value)
+{
+    if (!m_opened || !SetGain)
+    {
+        log("ERROR setGain: camera not open or function missing");
+        return false;
+    }
+    log(QString("CMD setGain: %1").arg(value));
+    const long res = SetGain(deviceId, value);
+    if (res != PSI_ACK_NO_ERROR)
+    {
+        logError("setGain", res);
+        return false;
+    }
+    log("setGain → OK");
+    return true;
+}
+
+bool CCD_HS101::setOffset(double value)
+{
+    if (!m_opened || !SetOffset)
+    {
+        log("ERROR setOffset: camera not open or function missing");
+        return false;
+    }
+    log(QString("CMD setOffset: %1").arg(value));
+    const long res = SetOffset(deviceId, value);
+    if (res != PSI_ACK_NO_ERROR)
+    {
+        logError("setOffset", res);
+        return false;
+    }
+    log("setOffset → OK");
+    return true;
+}
+
+bool CCD_HS101::setCooling(bool on, int temperatureC)
+{
+    if (!m_opened)
+    {
+        log("ERROR setCooling: camera not open");
+        return false;
+    }
+    if (on)
+    {
+        if (!SetCoolingOn)
+        {
+            log("ERROR setCooling: SetCoolingOn missing");
+            return false;
+        }
+        log(QString("CMD setCooling ON, temp=%1°C").arg(temperatureC));
+        const long res = SetCoolingOn(deviceId, temperatureC);
+        if (res != PSI_ACK_NO_ERROR)
+        {
+            logError("setCoolingOn", res);
+            return false;
+        }
+        log("setCoolingOn → OK");
+    }
+    else
+    {
+        if (!SetCoolingOff)
+        {
+            log("ERROR setCooling: SetCoolingOff missing");
+            return false;
+        }
+        log("CMD setCooling OFF");
+        const long res = SetCoolingOff(deviceId);
+        if (res != PSI_ACK_NO_ERROR)
+        {
+            logError("setCoolingOff", res);
+            return false;
+        }
+        log("setCoolingOff → OK");
+    }
+    return true;
+}
+
+bool CCD_HS101::setParameters(const TPSICameraParamsV2& params)
+{
+    if (!m_opened || !SetParameters)
+    {
+        log("ERROR setParameters: camera not open or function missing");
+        return false;
+    }
+    log("CMD setParameters (exposure/speed/mode...)");
+    TPSICameraParamsV2 p = params; // mutable copy for the ABI
+    const long res = SetParameters(deviceId, &p);
+    if (res != PSI_ACK_NO_ERROR)
+    {
+        logError("setParameters", res);
+        return false;
+    }
+    log("setParameters → OK");
+    return true;
 }
