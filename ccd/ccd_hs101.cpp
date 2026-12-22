@@ -50,7 +50,6 @@ bool CCD_HS101::ensureConnected(const char* op)
         return false;
     }
 
-    // Короткий пинг перед любой сетевой командой. Если хост пропал — не идём в DLL.
     if (!isHostReachable(m_ipAddress, 1000))
     {
         const QString what = op ? QString(op) : QStringLiteral("operation");
@@ -316,6 +315,7 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
     if (res != PSI_ACK_NO_ERROR)
     {
         logError("CCD SetAcqMode", res);
+        m_opened = false;
         return false;
     }
 
@@ -323,6 +323,7 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
     if (res != PSI_ACK_NO_ERROR)
     {
         logError("CCD StartWaitMeasure", res);
+        m_opened = false;
         return false;
     }
 
@@ -344,7 +345,8 @@ bool CCD_HS101::readFrame(uint16_t *ccdBuffer)
         if (res != PSI_ACK_NO_ERROR)
         {
             logError(QString("CCD GetData frame %1").arg(i), res);
-            continue;
+            m_opened = false;
+            return false;
         }
 
         const long samples = lFrameSize / 2;
@@ -360,20 +362,59 @@ QVariantMap CCD_HS101::readCCDParam()
     QVariantMap s;
     if (!ensureConnected("readCCDParam"))
         return s;
-    if (!camParam || !camState || !scanParam || !regList || !motorState || !lampState)
+    if (!camParam || !camState || !scanParam)
         return s;
 
+    // Проверяем коды возврата DLL. При обрыве они должны вернуть ошибку.
     if (GetParameters)
-        GetParameters(deviceId, camParam, scanParam);
-    if (GetCameraState)
-        GetCameraState(deviceId, camState, reinterpret_cast<TMotorsState*>(motorState), &currLampCount, reinterpret_cast<TPSILampsState*>(lampState));
-    if (GetRegions)
-        GetRegions(deviceId, &lRegCount, reinterpret_cast<TPSICCDRegionsV2*>(regList));
-    if (GetGain)
-        GetGain(deviceId, &gainV);
-    if (GetOffset)
-        GetOffset(deviceId, &offsetV);
+    {
+        const long res = GetParameters(deviceId, camParam, scanParam);
+        if (res != PSI_ACK_NO_ERROR)
+        {
+            logError("GetParameters", res);
+            m_opened = false;
+            return s;
+        }
+    }
 
+    if (GetCameraState)
+    {
+        const long res = GetCameraState(deviceId, camState,
+                                         reinterpret_cast<TMotorsState*>(motorState),
+                                         &currLampCount,
+                                         reinterpret_cast<TPSILampsState*>(lampState));
+        if (res != PSI_ACK_NO_ERROR)
+        {
+            logError("GetCameraState", res);
+            m_opened = false;
+            return s;
+        }
+    }
+
+    if (GetRegions && regList)
+    {
+        const long res = GetRegions(deviceId, &lRegCount, reinterpret_cast<TPSICCDRegionsV2*>(regList));
+        if (res != PSI_ACK_NO_ERROR)
+        {
+            logError("GetRegions", res);
+            // не фатально — продолжаем, но логируем
+        }
+    }
+
+    if (GetGain)
+    {
+        const long res = GetGain(deviceId, &gainV);
+        if (res != PSI_ACK_NO_ERROR)
+            logError("GetGain", res);
+    }
+    if (GetOffset)
+    {
+        const long res = GetOffset(deviceId, &offsetV);
+        if (res != PSI_ACK_NO_ERROR)
+            logError("GetOffset", res);
+    }
+
+    // Если дошли сюда — основные вызовы прошли
     s["Gain"]         = gainV;
     s["Offset"]       = offsetV;
     s["Bits"]         = camParam->wBits;
@@ -401,6 +442,7 @@ bool CCD_HS101::setGain(double value)
     if (res != PSI_ACK_NO_ERROR)
     {
         logError("setGain", res);
+        m_opened = false;
         return false;
     }
     log("setGain → OK");
@@ -421,6 +463,7 @@ bool CCD_HS101::setOffset(double value)
     if (res != PSI_ACK_NO_ERROR)
     {
         logError("setOffset", res);
+        m_opened = false;
         return false;
     }
     log("setOffset → OK");
@@ -444,6 +487,7 @@ bool CCD_HS101::setCooling(bool on, int temperatureC)
         if (res != PSI_ACK_NO_ERROR)
         {
             logError("setCoolingOn", res);
+            m_opened = false;
             return false;
         }
         log("setCoolingOn → OK");
@@ -460,6 +504,7 @@ bool CCD_HS101::setCooling(bool on, int temperatureC)
         if (res != PSI_ACK_NO_ERROR)
         {
             logError("setCoolingOff", res);
+            m_opened = false;
             return false;
         }
         log("setCoolingOff → OK");
@@ -482,6 +527,7 @@ bool CCD_HS101::setParameters(const TPSICameraParamsV2& params)
     if (res != PSI_ACK_NO_ERROR)
     {
         logError("setParameters", res);
+        m_opened = false;
         return false;
     }
     log("setParameters → OK");
