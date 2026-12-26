@@ -423,7 +423,20 @@ QVariantMap CCD_HS101::readCCDParam()
     s["ExpUnit"]      = camParam->wExpUnit;
     s["StandardMode"] = camParam->wCCDStandardMode;
     s["CoolingState"] = camState->lCoolingState;
-    s["SensorTemp"]   = camState->lSensor1Temp;
+
+    // Температуры (сенсор / рядом / внутри камеры)
+    s["SensorTemp"]   = camState->lSensor1Temp;   // алиас для обратной совместимости
+    s["Sensor1Temp"]  = camState->lSensor1Temp;
+    s["Sensor2Temp"]  = camState->lSensor2Temp;
+    s["Sensor3Temp"]  = camState->lSensor3Temp;
+
+    // Вентиляторы
+    s["Fan1State"]    = camState->wFan1State;
+    s["Fan2State"]    = camState->wFan2State;
+    s["Fan3State"]    = camState->wFan3State;
+
+    // Перегрев
+    s["Overheat"]     = camState->wOverheat;
 
     return s;
 }
