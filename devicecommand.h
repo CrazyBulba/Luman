@@ -16,6 +16,7 @@ struct DeviceCommand
 {
     enum class Type {
         Abort = 0,
+        Load,
         SetAll,
         SetWL,
         Wait,
@@ -52,6 +53,17 @@ struct DeviceCommand
         return c;
     }
 
+    static DeviceCommand load(const QString& dev, const QString& comPort, quintptr hwnd) {
+        DeviceCommand c;
+        c.type = Type::Load;
+        c.device = dev;
+        c.priority = Priority::High;
+        c.params["comPort"] = comPort;
+        c.params["hwnd"] = static_cast<qulonglong>(hwnd);
+        c.description = QString("load %1 on %2").arg(dev, comPort);
+        return c;
+    }
+
     static DeviceCommand setAll(const QString& dev, const QVariantMap& p) {
         DeviceCommand c;
         c.type = Type::SetAll;
@@ -71,10 +83,11 @@ struct DeviceCommand
         return c;
     }
 
-    static DeviceCommand acquire(const QString& dev = "HS101") {
+    static DeviceCommand acquire(const QString& dev = "HS101", int timeoutMs = 15000) {
         DeviceCommand c;
         c.type = Type::Acquire;
         c.device = dev;
+        c.timeoutMs = timeoutMs;
         c.description = "acquire";
         return c;
     }
@@ -87,11 +100,12 @@ struct DeviceCommand
         return c;
     }
 
-    static DeviceCommand init(const QString& dev) {
+    static DeviceCommand init(const QString& dev, int timeoutMs = 60000) {
         DeviceCommand c;
         c.type = Type::Init;
         c.device = dev;
         c.priority = Priority::High;
+        c.timeoutMs = timeoutMs;
         c.description = QString("init %1").arg(dev);
         return c;
     }
