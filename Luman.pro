@@ -10,6 +10,9 @@ QMAKE_LFLAGS += -m32
 # Для сборки мок-библиотеки раскомментируй строку ниже
 # CONFIG += mock_devices
 
+# Для ICMP-пинга перед Init камеры
+LIBS += -lws2_32 -liphlpapi
+
 SOURCES += \
     ccd/ccd_hs101.cpp \
     devctrl/devctrl.cpp \

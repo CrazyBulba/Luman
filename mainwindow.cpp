@@ -72,11 +72,11 @@ void MainWindow::parseWidgetSignals()
         }
         if (name.contains("_ACTION"))
         {
-            if (name.contains("_SetAll"))
+            if (name.contains("_SETALL"))
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::setAll_clicked);
-            if (name.contains("_Init"))
+            if (name.contains("_INIT"))
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::init_clicked);
-            if (name.contains("_Read"))
+            if (name.contains("_READ"))
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::read_clicked);
 
         }
