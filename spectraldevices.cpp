@@ -150,9 +150,9 @@ bool SpectralDevices::load(const QString& deviceName, const QString& comPort, HW
         emit error(QString("load: unknown device %1").arg(deviceName));
         return false;
     }
-    t->enqueue(DeviceCommand::load(deviceName, comPort, reinterpret_cast<quintptr>(hwnd)));
-    emit writeToLog(QString("Enqueued load %1 on %2").arg(deviceName, comPort));
-    return true;
+    // InitDeviceEx2 must run in the GUI thread (DLL serial/window affinity).
+    // Subsequent commands stay queued to the device thread.
+    return t->loadFromCallerThread(comPort, hwnd);
 }
 
 bool SpectralDevices::freeAllDevices()
