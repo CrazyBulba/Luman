@@ -1,5 +1,4 @@
 #include "devctrl.h"
-#include <windows.h>
 
 #include <QDebug>
 #include "QDir"
@@ -256,32 +255,6 @@ void DevCtrl::unload()
     m_loader.unload();
 }
 
-// Free-function SEH wrappers (no C++ objects).
-static bool sehCall_GetWL(bool (__stdcall *fn)(long, float*), long panel, float* out)
-{
-    if (!fn || !out) return false;
-    __try { return fn(panel, out); }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
-}
-static bool sehCall_GetLong(bool (__stdcall *fn)(long, long*), long panel, long* out)
-{
-    if (!fn || !out) return false;
-    __try { return fn(panel, out); }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
-}
-static bool sehCall_GetFloat(bool (__stdcall *fn)(long, float*), long panel, float* out)
-{
-    if (!fn || !out) return false;
-    __try { return fn(panel, out); }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
-}
-static uint8_t sehCall_GetU8(uint8_t (__stdcall *fn)(long), long panel)
-{
-    if (!fn) return 0;
-    __try { return fn(panel); }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
-}
-
 QVariantMap DevCtrl::getSpectrDeviceCfg()
 {
     QVariantMap cfg;
@@ -296,29 +269,30 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
 
     // 1. Which grating is currently in the turret?
     if (GetTurretPos)
-        sehCall_GetLong(GetTurretPos, PANEL_TURRET1, &lNumGrating);
+        GetTurretPos(PANEL_TURRET1, &lNumGrating);
 
-    // 2. Wavelength for that specific grating (docs: GetWaveLength takes PANEL_GRATING1..4)
+    // 2. Wavelength for that specific grating.
+    // Docs: GetWaveLength takes PANEL_GRATING1..4.
     if (GetWaveLength && lNumGrating >= 1 && lNumGrating <= 4) {
         const long panel = gratingPanelFromTurretPos(lNumGrating);
-        sehCall_GetWL(GetWaveLength, panel, &slLengthWave);
+        GetWaveLength(panel, &slLengthWave);
         log(QString("Read: turretPos=%1 panel=%2 WL=%3").arg(lNumGrating).arg(panel).arg(slLengthWave));
     } else {
         log(QString("Read: turretPos=%1 (no WL query)").arg(lNumGrating));
     }
 
     if (GetFilter)
-        sehCall_GetLong(GetFilter, PANEL_FILTER1, &filtrNum);
+        GetFilter(PANEL_FILTER1, &filtrNum);
     if (GetFilterControlState)
-        filterMode = sehCall_GetU8(GetFilterControlState, PANEL_FILTER1);
+        filterMode = GetFilterControlState(PANEL_FILTER1);
     if (GetShutterState)
-        shutterState = sehCall_GetU8(GetShutterState, PANEL_SHUTTER1);
+        shutterState = GetShutterState(PANEL_SHUTTER1);
     if (GetSlitWidth) {
-        sehCall_GetFloat(GetSlitWidth, PANEL_SLIT1, &slWidth1);
-        sehCall_GetFloat(GetSlitWidth, PANEL_SLIT2, &slWidth2);
+        GetSlitWidth(PANEL_SLIT1, &slWidth1);
+        GetSlitWidth(PANEL_SLIT2, &slWidth2);
     }
     if (GetMirrorPos)
-        sehCall_GetLong(GetMirrorPos, PANEL_MIRROR1, &mirrorPos);
+        GetMirrorPos(PANEL_MIRROR1, &mirrorPos);
 
     // Device positions are 1-based. Store 0-based indices so they match
     // combobox currentIndex() and DeviceState.
