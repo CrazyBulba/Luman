@@ -244,18 +244,16 @@ void MainWindow::dispatchCMD(QString line)
     QString cmd = line;
     if (cmd.contains("init "))
     {
-        bool status = false;
         if (cmd.contains("DM160"))
         {
             HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
-            status = deviceManager->load("DM160", "COM0", hwndDM160);
+            deviceManager->load("DM160", "COM0", hwndDM160);
         }
         else if (cmd.contains("MS7504"))
         {
             HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
-            status = deviceManager->load("MS7504", "COM0", hwndMS7504);
+            deviceManager->load("MS7504", "COM0", hwndMS7504);
         }
-        log(QString("\n init: ") + (status ? "true" : "false"));
     }
     else if (cmd.contains("initccd"))
     {
@@ -289,16 +287,14 @@ void MainWindow::dispatchCMD(QString line)
     }
 }
 
-bool MainWindow::loadAll()
+void MainWindow::loadAll()
 {
     qDebug() << "Start Detector Init.";
     deviceManager->initCCD();
 
     HWND hwnd = reinterpret_cast<HWND>(this->winId());
-    bool status = deviceManager->load("DM160", "COM5", hwnd);
-    status = deviceManager->load("MS7504", "COM6", hwnd) && status;
-    qDebug() << "Result: " << status;
-    return status;
+    deviceManager->load("DM160", "COM5", hwnd);
+    deviceManager->load("MS7504", "COM6", hwnd);
 }
 
 void MainWindow::readAll()

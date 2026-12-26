@@ -28,7 +28,7 @@ public:
     void stopThreads();
 
     // --- Compatibility wrappers (old API, now enqueue or stub) ---
-    bool load(const QString& deviceName, const QString& comPort, HWND hwnd);
+    void load(const QString& deviceName, const QString& comPort, HWND hwnd);
     bool freeAllDevices();
     bool readAllDevices();
     void readFrame();

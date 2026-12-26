@@ -7,6 +7,7 @@
 #include <QMetaObject>
 #include <QThread>
 #include <algorithm>
+#include <memory>
 #include <windows.h>
 
 DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent)
@@ -36,43 +37,6 @@ void DeviceThread::stop()
     m_thread.wait(3000);
 }
 
-bool DeviceThread::loadFromCallerThread(const QString& comPort, HWND hwnd)
-{
-    if (m_kind != Kind::Mono)
-    {
-        emit error(QString("loadFromCallerThread: %1 is not a monochromator").arg(m_deviceName));
-        return false;
-    }
-
-    for (int i = 0; i < 50 && !m_ready.loadAcquire(); ++i)
-        QThread::msleep(20);
-
-    if (!m_mono || !m_ready.loadAcquire())
-    {
-        emit error(QString("loadFromCallerThread: %1 not ready").arg(m_deviceName));
-        return false;
-    }
-
-    const QStringList ports = ComPortIndex::enumerate();
-    emit logMessage(QString("COM ports (SetupAPI order): [%1]").arg(ports.join(", ")));
-
-    const int ordinal = ComPortIndex::indexOf(comPort);
-    if (ordinal <= 0 || ordinal > 255)
-    {
-        emit error(QString("COM port %1 not found in system list").arg(comPort));
-        return false;
-    }
-
-    emit logMessage(QString("Loading %1: %2 → ordinal %3 (1-based)")
-                    .arg(m_deviceName, comPort).arg(ordinal));
-
-    const bool success = m_mono->loadDevice(hwnd, static_cast<uint8_t>(ordinal), m_deviceName, true);
-    emit logMessage(success
-                    ? QString("%1 loaded (ordinal %2)").arg(m_deviceName).arg(ordinal)
-                    : QString("%1 load failed (ordinal %2)").arg(m_deviceName).arg(ordinal));
-    return success;
-}
-
 void DeviceThread::enqueue(const DeviceCommand& cmd)
 {
     {
@@ -99,6 +63,46 @@ void DeviceThread::enqueue(const DeviceCommand& cmd)
         QMetaObject::invokeMethod(this, "processNext", Qt::QueuedConnection);
 }
 
+bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
+{
+    if (m_worker)
+    {
+        emit error(QString("%1: busy, previous operation still running").arg(m_deviceName));
+        return false;
+    }
+
+    auto result = std::make_shared<bool>(false);
+    QThread* worker = QThread::create([fn, result] { *result = fn(); });
+    m_worker = worker;
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    connect(worker, &QThread::finished, this, [this, worker] {
+        if (m_worker == worker)
+            m_worker = nullptr;
+    });
+    worker->start();
+
+    QElapsedTimer timer;
+    timer.start();
+    while (!worker->isFinished())
+    {
+        if (m_abortFlag.loadAcquire())
+        {
+            emit error(QString("%1: operation aborted, device may still be moving").arg(m_deviceName));
+            return false;
+        }
+        if (timer.elapsed() > timeoutMs)
+        {
+            emit error(QString("%1: operation timeout after %2 ms, device may still be busy")
+                       .arg(m_deviceName).arg(timeoutMs));
+            return false;
+        }
+        QThread::msleep(50);
+    }
+
+    m_worker = nullptr;
+    return *result;
+}
+
 void DeviceThread::onThreadStarted()
 {
     if (m_kind == Kind::Mono)
@@ -106,7 +110,6 @@ void DeviceThread::onThreadStarted()
     else
         m_ccd = new CCD_HS101;
 
-    m_ready.storeRelease(1);
     emit logMessage(QString("DeviceThread %1 started").arg(m_deviceName));
 }
 
@@ -166,8 +169,33 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         switch (cmd.type)
         {
         case DeviceCommand::Type::Load:
-            emit logMessage("Load command ignored in device thread (use loadFromCallerThread)");
-            return true;
+        {
+            const QString comPort = cmd.params.value("comPort").toString();
+            const HWND hwnd = reinterpret_cast<HWND>(cmd.params.value("hwnd").toULongLong());
+
+            const QStringList ports = ComPortIndex::enumerate();
+            emit logMessage(QString("COM ports (SetupAPI order): [%1]").arg(ports.join(", ")));
+
+            const int ordinal = ComPortIndex::indexOf(comPort);
+            if (ordinal <= 0 || ordinal > 255)
+            {
+                emit error(QString("COM port %1 not found in system list").arg(comPort));
+                return false;
+            }
+
+            emit logMessage(QString("Loading %1: %2 → ordinal %3 (1-based)")
+                            .arg(m_deviceName, comPort).arg(ordinal));
+
+            const bool success = runBlocking(
+                [mono = m_mono, hwnd, ordinal, name = m_deviceName] {
+                    return mono->loadDevice(hwnd, static_cast<uint8_t>(ordinal), name, true);
+                },
+                cmd.timeoutMs);
+            emit logMessage(success
+                            ? QString("%1 loaded (ordinal %2)").arg(m_deviceName).arg(ordinal)
+                            : QString("%1 load failed (ordinal %2)").arg(m_deviceName).arg(ordinal));
+            return success;
+        }
 
         case DeviceCommand::Type::SetWL:
             if (!m_mono->setWL(cmd.params.value("WL").toFloat(),

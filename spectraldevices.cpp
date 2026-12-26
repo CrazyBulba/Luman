@@ -150,15 +150,15 @@ void SpectralDevices::onDeviceError(const QString& message)
     emit writeToLog("ERROR: " + message);
 }
 
-bool SpectralDevices::load(const QString& deviceName, const QString& comPort, HWND hwnd)
+void SpectralDevices::load(const QString& deviceName, const QString& comPort, HWND hwnd)
 {
     auto* t = threadFor(deviceName);
     if (!t)
     {
         emit error(QString("load: unknown device %1").arg(deviceName));
-        return false;
+        return;
     }
-    return t->loadFromCallerThread(comPort, hwnd);
+    t->enqueue(DeviceCommand::load(deviceName, comPort, reinterpret_cast<quintptr>(hwnd)));
 }
 
 bool SpectralDevices::freeAllDevices()

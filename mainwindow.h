@@ -35,7 +35,7 @@ private:
     void cmdSend();
     void dispatchCMD(QString);
 
-    bool loadAll();
+    void loadAll();
     void readAll();
 
     void parseWidgetSignals();
