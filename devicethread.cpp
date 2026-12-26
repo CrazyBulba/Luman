@@ -4,6 +4,7 @@
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QMetaObject>
+#include <QThread>
 #include <algorithm>
 #include <windows.h>
 
@@ -34,6 +35,42 @@ void DeviceThread::stop()
     m_thread.wait(3000);
 }
 
+bool DeviceThread::loadFromCallerThread(const QString& comPort, HWND hwnd)
+{
+    if (m_kind != Kind::Mono)
+    {
+        emit error(QString("loadFromCallerThread: %1 is not a monochromator").arg(m_deviceName));
+        return false;
+    }
+
+    // Wait until the device object has been created in its thread
+    for (int i = 0; i < 50 && !m_ready.loadAcquire(); ++i)
+        QThread::msleep(20);
+
+    if (!m_mono || !m_ready.loadAcquire())
+    {
+        emit error(QString("loadFromCallerThread: %1 not ready").arg(m_deviceName));
+        return false;
+    }
+
+    QString portStr = comPort;
+    bool ok = false;
+    uint port = portStr.remove("COM", Qt::CaseInsensitive).toUInt(&ok);
+    if (!ok || port > 255)
+    {
+        emit error(QString("Invalid COM port: %1").arg(comPort));
+        return false;
+    }
+
+    // Direct call: runs in the caller's (GUI) thread so DevCtrl.dll InitDeviceEx2 succeeds
+    emit logMessage(QString("Loading %1 on COM%2 from GUI thread").arg(m_deviceName).arg(port));
+    const bool success = m_mono->loadDevice(hwnd, static_cast<uint8_t>(port), m_deviceName, true);
+    emit logMessage(success
+                    ? QString("%1 loaded").arg(m_deviceName)
+                    : QString("%1 load failed").arg(m_deviceName));
+    return success;
+}
+
 void DeviceThread::enqueue(const DeviceCommand& cmd)
 {
     {
@@ -56,7 +93,6 @@ void DeviceThread::enqueue(const DeviceCommand& cmd)
         m_queue.insert(it, c);
     }
 
-    // Schedule processing in the device thread without blocking its event loop
     if (m_processing.testAndSetAcquire(0, 1))
         QMetaObject::invokeMethod(this, "processNext", Qt::QueuedConnection);
 }
@@ -68,6 +104,7 @@ void DeviceThread::onThreadStarted()
     else
         m_ccd = new CCD_HS101;
 
+    m_ready.storeRelease(1);
     emit logMessage(QString("DeviceThread %1 started").arg(m_deviceName));
 }
 
@@ -82,7 +119,7 @@ void DeviceThread::processNext()
             if (m_queue.isEmpty())
             {
                 m_processing.storeRelease(0);
-                return;   // event loop free to process other events
+                return;
             }
             cmd = m_queue.dequeue();
         }
@@ -127,18 +164,9 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         switch (cmd.type)
         {
         case DeviceCommand::Type::Load:
-        {
-            QString portStr = cmd.params.value("comPort").toString();
-            bool ok = false;
-            uint port = portStr.remove("COM", Qt::CaseInsensitive).toUInt(&ok);
-            if (!ok || port > 255)
-            {
-                emit error(QString("Invalid COM port: %1").arg(cmd.params.value("comPort").toString()));
-                return false;
-            }
-            HWND hwnd = reinterpret_cast<HWND>(static_cast<quintptr>(cmd.params.value("hwnd").toULongLong()));
-            return m_mono->loadDevice(hwnd, static_cast<uint8_t>(port), cmd.device, true);
-        }
+            // Load is performed via loadFromCallerThread from the GUI thread.
+            emit logMessage("Load command ignored in device thread (use loadFromCallerThread)");
+            return true;
 
         case DeviceCommand::Type::SetWL:
             if (!m_mono->setWL(cmd.params.value("WL").toFloat(),
