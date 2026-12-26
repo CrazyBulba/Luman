@@ -117,7 +117,6 @@ void SpectralDevices::onCommandFinished(quint64 id, bool success, const QString&
 
 void SpectralDevices::onFrameReady(const QVector<quint16>& buffer)
 {
-    // Keep old buffer in sync for transitional GUI code
     const int n = qMin(buffer.size(), 1024);
     for (int i = 0; i < n; ++i)
         ccdBuffer[i] = buffer[i];
@@ -137,10 +136,16 @@ void SpectralDevices::onDeviceError(const QString& message)
 
 // ---------- Compatibility wrappers ----------
 
-bool SpectralDevices::load(const QString& deviceName, const QString& comPort, HWND)
+bool SpectralDevices::load(const QString& deviceName, const QString& comPort, HWND hwnd)
 {
-    emit writeToLog(QString("load %1 on %2 (thread model: device created in its thread)").arg(deviceName, comPort));
-    // Actual open/init will be a DeviceCommand once COM/HWND handling is moved into DeviceThread
+    auto* t = threadFor(deviceName);
+    if (!t)
+    {
+        emit error(QString("load: unknown device %1").arg(deviceName));
+        return false;
+    }
+    t->enqueue(DeviceCommand::load(deviceName, comPort, reinterpret_cast<quintptr>(hwnd)));
+    emit writeToLog(QString("Enqueued load %1 on %2").arg(deviceName, comPort));
     return true;
 }
 
