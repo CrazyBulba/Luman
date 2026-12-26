@@ -14,6 +14,7 @@ SpectralDevices::SpectralDevices(QObject *parent)
         connect(t, &DeviceThread::settingsRead,    this, &SpectralDevices::onSettingsRead);
         connect(t, &DeviceThread::logMessage,      this, &SpectralDevices::onDeviceLog);
         connect(t, &DeviceThread::error,           this, &SpectralDevices::onDeviceError);
+        connect(t, &DeviceThread::deviceHung,      this, &SpectralDevices::deviceHung);
     };
 
     connectThread(m_dm160);
@@ -23,7 +24,7 @@ SpectralDevices::SpectralDevices(QObject *parent)
 
 SpectralDevices::~SpectralDevices()
 {
-    stopThreads();
+    shutdownThreads();
     delete m_dm160;
     delete m_ms7504;
     delete m_ccd;
@@ -43,11 +44,11 @@ void SpectralDevices::startThreads()
     emit writeToLog("Device threads started");
 }
 
-void SpectralDevices::stopThreads()
+void SpectralDevices::shutdownThreads()
 {
-    if (m_dm160)  m_dm160->stop();
-    if (m_ms7504) m_ms7504->stop();
-    if (m_ccd)    m_ccd->stop();
+    if (m_dm160)  m_dm160->shutdown();
+    if (m_ms7504) m_ms7504->shutdown();
+    if (m_ccd)    m_ccd->shutdown();
 }
 
 DeviceThread* SpectralDevices::threadFor(const QString& device) const
@@ -150,15 +151,15 @@ void SpectralDevices::onDeviceError(const QString& message)
     emit writeToLog("ERROR: " + message);
 }
 
-bool SpectralDevices::load(const QString& deviceName, const QString& comPort, HWND hwnd)
+void SpectralDevices::load(const QString& deviceName, const QString& comPort, HWND hwnd)
 {
     auto* t = threadFor(deviceName);
     if (!t)
     {
         emit error(QString("load: unknown device %1").arg(deviceName));
-        return false;
+        return;
     }
-    return t->loadFromCallerThread(comPort, hwnd);
+    t->enqueue(DeviceCommand::load(deviceName, comPort, reinterpret_cast<quintptr>(hwnd)));
 }
 
 bool SpectralDevices::freeAllDevices()

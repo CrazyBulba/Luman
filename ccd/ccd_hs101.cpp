@@ -1,8 +1,8 @@
 // CcdCamera.cpp
+#include <winsock2.h>
 #include "ccd_hs101.h"
 #include <QDebug>
 #include <QVector>
-#include <winsock2.h>
 #include <iphlpapi.h>
 #include <icmpapi.h>
 #pragma comment(lib, "iphlpapi.lib")

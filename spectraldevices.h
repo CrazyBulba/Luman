@@ -25,10 +25,10 @@ public:
     void setDeviceSettings(DeviceState* ptr);
 
     void startThreads();
-    void stopThreads();
+    void shutdownThreads();
 
     // --- Compatibility wrappers (old API, now enqueue or stub) ---
-    bool load(const QString& deviceName, const QString& comPort, HWND hwnd);
+    void load(const QString& deviceName, const QString& comPort, HWND hwnd);
     bool freeAllDevices();
     bool readAllDevices();
     void readFrame();
@@ -51,6 +51,7 @@ signals:
     void frameReady(const QVector<quint16>& buffer);
     void writeToLog(const QString& str);
     void error(const QString& message);
+    void deviceHung(const QString& device, const QString& message);
 
 private slots:
     void onCommandFinished(quint64 id, bool success, const QString& description);

@@ -7,6 +7,7 @@
 #include <QMutex>
 #include <QAtomicInt>
 #include <QVariantMap>
+#include <functional>
 #include <windows.h>
 #include "devicecommand.h"
 
@@ -17,9 +18,6 @@ class CCD_HS101;
  * Lives in its own QThread (normal event loop).
  * Owns the device object and a priority command queue.
  * Commands are processed via queued processNext() so the event loop stays alive.
- *
- * loadFromCallerThread() is an exception: it must be called from the GUI thread
- * so that DevCtrl.dll InitDeviceEx2 runs in the thread that owns the window.
  */
 class DeviceThread : public QObject
 {
@@ -31,12 +29,9 @@ public:
     ~DeviceThread() override;
 
     void start();
-    void stop();
+    void shutdown();
 
     void enqueue(const DeviceCommand& cmd);
-
-    // Call from GUI thread only. Performs DevCtrl::loadDevice in the calling thread.
-    bool loadFromCallerThread(const QString& comPort, HWND hwnd);
 
     DevCtrl* mono() const { return m_mono; }
     CCD_HS101* ccd() const { return m_ccd; }
@@ -48,27 +43,39 @@ signals:
     void settingsRead(const QString& device, const QVariantMap& settings);
     void logMessage(const QString& str);
     void error(const QString& message);
+    void deviceHung(const QString& device, const QString& message);
 
 private slots:
     void onThreadStarted();
+    void onThreadFinished();
     void processNext();
 
 private:
+    struct Orphan {
+        QThread* worker;
+        DevCtrl* mono;
+    };
+
     bool execute(const DeviceCommand& cmd);
+    // Runs a blocking DLL call in a temporary worker thread, polling abort and timeout.
+    // A timed-out worker keeps running; the device stays busy until it returns.
+    bool runBlocking(const std::function<bool()>& fn, int timeoutMs);
 
     Kind m_kind;
     QString m_deviceName;
 
-    QThread m_thread;
+    QThread* m_thread = nullptr;
     QQueue<DeviceCommand> m_queue;
     QMutex m_mutex;
     QAtomicInt m_stop{0};
     QAtomicInt m_abortFlag{0};
     QAtomicInt m_processing{0};
-    QAtomicInt m_ready{0};
 
     DevCtrl* m_mono = nullptr;
     CCD_HS101* m_ccd = nullptr;
+    QThread* m_worker = nullptr;
+    QList<Orphan> m_orphans;
+    bool m_hung = false;
 
     quint64 m_nextId = 1;
 };

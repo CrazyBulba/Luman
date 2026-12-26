@@ -6,6 +6,16 @@
 #include <functional>
 #include <cstdint>
 
+// Upper bounds for blocking monochromator operations, ms (with margin).
+// Placeholders: to be replaced with values loaded from hardware.ini.
+struct MotionTimeouts {
+    int grating = 60000;
+    int filter = 30000;
+    int slit = 15000;
+    int mirror = 15000;
+};
+inline MotionTimeouts motionTimeouts;
+
 /**
  * Command for a device thread (DM160 / MS7504 / CCD).
  *
@@ -64,11 +74,28 @@ struct DeviceCommand
         return c;
     }
 
+    // Timeout of motion operations contained in the parameter map; 0 if none.
+    static int motionTimeoutMs(const QVariantMap& p) {
+        int ms = 0;
+        if (p.contains("GR") || p.contains("WL"))
+            ms += motionTimeouts.grating;
+        if (p.contains("FLTR"))
+            ms += motionTimeouts.filter;
+        if (p.contains("INSLIT1") || p.contains("OUTSLIT2") || p.contains("SLT1") || p.contains("SLT2"))
+            ms += motionTimeouts.slit;
+        if (p.contains("Mirror") || p.contains("CURREXIT"))
+            ms += motionTimeouts.mirror;
+        return ms;
+    }
+
     static DeviceCommand setAll(const QString& dev, const QVariantMap& p) {
         DeviceCommand c;
         c.type = Type::SetAll;
         c.device = dev;
         c.params = p;
+        const int motion = motionTimeoutMs(p);
+        if (motion > 0)
+            c.timeoutMs = motion;
         c.description = QString("setAll %1").arg(dev);
         return c;
     }
@@ -79,6 +106,7 @@ struct DeviceCommand
         c.device = dev;
         c.params["WL"] = wl;
         c.params["GR"] = grat;
+        c.timeoutMs = motionTimeouts.grating;
         c.description = QString("setWL %1 = %2").arg(dev).arg(wl);
         return c;
     }

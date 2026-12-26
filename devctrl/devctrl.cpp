@@ -386,7 +386,6 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
 
     const bool ok = SetWaveLength(panel, wl, resgo);
     logResult("setWL", ok);
-    waitForDevice(60000);
     return ok;
 }
 

@@ -20,12 +20,13 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     deviceManager = new SpectralDevices;
     deviceState = new DeviceState;
-    m_logWindow = new LogWindow;
+    m_logWindow = new LogWindow(this);
 
     deviceManager->setDeviceSettings(deviceState);
     deviceManager->startThreads();
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
+    connect(deviceManager,&SpectralDevices::deviceHung,this,&MainWindow::onDeviceHung);
     connect(deviceManager, &SpectralDevices::frameReady, this, [this](const QVector<quint16>& buf) {
         QVector<double> x(buf.size()), y(buf.size());
         for (int i = 0; i < buf.size(); ++i) {
@@ -244,18 +245,16 @@ void MainWindow::dispatchCMD(QString line)
     QString cmd = line;
     if (cmd.contains("init "))
     {
-        bool status = false;
         if (cmd.contains("DM160"))
         {
             HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
-            status = deviceManager->load("DM160", "COM0", hwndDM160);
+            deviceManager->load("DM160", "COM0", hwndDM160);
         }
         else if (cmd.contains("MS7504"))
         {
             HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
-            status = deviceManager->load("MS7504", "COM0", hwndMS7504);
+            deviceManager->load("MS7504", "COM0", hwndMS7504);
         }
-        log(QString("\n init: ") + (status ? "true" : "false"));
     }
     else if (cmd.contains("initccd"))
     {
@@ -289,16 +288,14 @@ void MainWindow::dispatchCMD(QString line)
     }
 }
 
-bool MainWindow::loadAll()
+void MainWindow::loadAll()
 {
     qDebug() << "Start Detector Init.";
     deviceManager->initCCD();
 
     HWND hwnd = reinterpret_cast<HWND>(this->winId());
-    bool status = deviceManager->load("DM160", "COM5", hwnd);
-    status = deviceManager->load("MS7504", "COM6", hwnd) && status;
-    qDebug() << "Result: " << status;
-    return status;
+    deviceManager->load("DM160", "COM5", hwnd);
+    deviceManager->load("MS7504", "COM6", hwnd);
 }
 
 void MainWindow::readAll()
@@ -347,6 +344,12 @@ void MainWindow::on_startButton_clicked()
 void MainWindow::appendLog(const QString &str)
 {
     m_logWindow->appendStr(str);
+}
+
+void MainWindow::onDeviceHung(const QString &device, const QString &message)
+{
+    appendLog(QStringLiteral("ERROR: %1").arg(message));
+    QMessageBox::warning(this, QStringLiteral("Прибор не отвечает (%1)").arg(device), message);
 }
 
 void MainWindow::showLogWindow()
@@ -419,7 +422,5 @@ void MainWindow::read_clicked()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    delete m_logWindow;
-    m_logWindow = nullptr;
     event->accept();
 }

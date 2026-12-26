@@ -35,7 +35,7 @@ private:
     void cmdSend();
     void dispatchCMD(QString);
 
-    bool loadAll();
+    void loadAll();
     void readAll();
 
     void parseWidgetSignals();
@@ -48,6 +48,7 @@ private:
 
 private slots:
     void showLogWindow();
+    void onDeviceHung(const QString &device, const QString &message);
     void setAll_clicked();
     void init_clicked();
     void read_clicked();
