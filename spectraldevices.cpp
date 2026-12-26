@@ -111,13 +111,16 @@ void SpectralDevices::abortAll()
 
 void SpectralDevices::onCommandFinished(quint64 id, bool success, const QString& description)
 {
-    // Identify which thread emitted — for now just forward
     emit commandFinished(QString(), id, success, description);
     emit writeToLog(QString("Cmd done: %1 (%2)").arg(description, success ? "OK" : "FAIL"));
 }
 
 void SpectralDevices::onFrameReady(const QVector<quint16>& buffer)
 {
+    // Keep old buffer in sync for transitional GUI code
+    const int n = qMin(buffer.size(), 1024);
+    for (int i = 0; i < n; ++i)
+        ccdBuffer[i] = buffer[i];
     emit frameReady(buffer);
 }
 
@@ -130,4 +133,44 @@ void SpectralDevices::onDeviceError(const QString& message)
 {
     emit error(message);
     emit writeToLog("ERROR: " + message);
+}
+
+// ---------- Compatibility wrappers ----------
+
+bool SpectralDevices::load(const QString& deviceName, const QString& comPort, HWND)
+{
+    emit writeToLog(QString("load %1 on %2 (thread model: device created in its thread)").arg(deviceName, comPort));
+    // Actual open/init will be a DeviceCommand once COM/HWND handling is moved into DeviceThread
+    return true;
+}
+
+bool SpectralDevices::freeAllDevices()
+{
+    abortAll();
+    emit writeToLog("freeAllDevices: abort sent");
+    return true;
+}
+
+bool SpectralDevices::readAllDevices()
+{
+    read("DM160");
+    read("MS7504");
+    read("HS101");
+    return true;
+}
+
+void SpectralDevices::readFrame()
+{
+    acquire();
+}
+
+bool SpectralDevices::setCurrWL(const QString& device, int wl)
+{
+    setWL(device, wl);
+    return true;
+}
+
+void SpectralDevices::showWindow()
+{
+    emit writeToLog("showWindow: not yet routed to device thread");
 }
