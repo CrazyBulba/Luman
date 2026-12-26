@@ -5,8 +5,16 @@
 #include <initguid.h>
 #include <devguid.h>
 #include <QRegularExpression>
+#include <algorithm>
 
 #pragma comment(lib, "setupapi.lib")
+
+static int comNumber(const QString& name)
+{
+    static const QRegularExpression re("COM(\\d+)", QRegularExpression::CaseInsensitiveOption);
+    const auto m = re.match(name);
+    return m.hasMatch() ? m.captured(1).toInt() : 9999;
+}
 
 QStringList ComPortIndex::enumerate()
 {
@@ -40,6 +48,13 @@ QStringList ComPortIndex::enumerate()
     }
 
     SetupDiDestroyDeviceInfoList(devInfo);
+
+    // Sort by numeric COM index so order is COM3, COM4, COM5, COM6
+    // (SetupAPI order is not stable and does not match Device Manager).
+    std::sort(result.begin(), result.end(), [](const QString& a, const QString& b) {
+        return comNumber(a) < comNumber(b);
+    });
+
     return result;
 }
 
@@ -49,7 +64,6 @@ int ComPortIndex::indexOf(const QString& portName)
     if (wanted.isEmpty())
         return 0;
 
-    // Accept "COM5", "com5" or plain "5"
     if (!wanted.startsWith("COM", Qt::CaseInsensitive))
         wanted = "COM" + wanted;
 
@@ -57,7 +71,7 @@ int ComPortIndex::indexOf(const QString& portName)
     for (int i = 0; i < ports.size(); ++i)
     {
         if (ports[i].compare(wanted, Qt::CaseInsensitive) == 0)
-            return i + 1;   // 1-based, as DevCtrl expects
+            return i + 1;   // 1-based
     }
     return 0;
 }
