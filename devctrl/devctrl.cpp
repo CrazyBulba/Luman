@@ -339,8 +339,10 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     if (GetShutterState)
         shutterState = GetShutterState(PANEL_SHUTTER1);
     if (GetSlitWidth) {
-        GetSlitWidth(PANEL_SLIT1, &slWidth1);
-        GetSlitWidth(PANEL_SLIT2, &slWidth2);
+        const bool ok1 = GetSlitWidth(PANEL_SLIT1, &slWidth1);
+        const bool ok2 = GetSlitWidth(PANEL_SLIT2, &slWidth2);
+        step(QString("GetSlitWidth SLIT1 ok=%1 width=%2 um").arg(ok1).arg(slWidth1));
+        step(QString("GetSlitWidth SLIT2 ok=%1 width=%2 um").arg(ok2).arg(slWidth2));
     }
     if (GetMirrorPos)
         GetMirrorPos(PANEL_MIRROR1, &mirrorPos);
@@ -506,7 +508,8 @@ bool DevCtrl::setSlitWidth(int slitIdx, float width)
         return false;
     }
 
-    const bool ok = SetSlitWidth(panel, width);
+    // IsSpectralWidth=false → geometric width in um (docs default)
+    const bool ok = SetSlitWidth(panel, width, false);
     logResult("setSlitWidth", ok);
     return ok;
 }

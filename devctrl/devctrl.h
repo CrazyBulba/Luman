@@ -163,7 +163,7 @@ private:
     using SetMirrorFn               = bool (__stdcall *)(long, long);
     using GetMirrorPosFn            = bool (__stdcall *)(long, long*);
     using GetMirrorPosNameFn        = bool (__stdcall *)(long, long, char*);
-    using SetSlitWidthFn            = bool (__stdcall *)(long, float);
+    using SetSlitWidthFn            = bool (__stdcall *)(long, float, bool);  // panel, width, IsSpectralWidth
     using GetSlitWidthFn            = bool (__stdcall *)(long, float*);
     using SetTurnSlitFn             = bool (__stdcall *)(long, float);
     using GetTurnSlitFn             = bool (__stdcall *)(long, float*);
