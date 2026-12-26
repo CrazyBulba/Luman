@@ -103,11 +103,7 @@ void MainWindow::applyHardwareConfigToWidgets()
     fillCombo(ui->DM_CFG_FLTR, hw.filters(QStringLiteral("DM160")));
 
     // MS7504
-    // Note: grating combobox in UI is named M_CFG_GR (legacy)
-    if (auto* msGr = findChild<QComboBox*>(QStringLiteral("M_CFG_GR")))
-        fillCombo(msGr, hw.gratings(QStringLiteral("MS7504")));
-    else if (auto* msGr2 = findChild<QComboBox*>(QStringLiteral("MS_CFG_GR")))
-        fillCombo(msGr2, hw.gratings(QStringLiteral("MS7504")));
+    fillCombo(ui->MS_CFG_GR, hw.gratings(QStringLiteral("MS7504")));
 
     fillCombo(ui->MS_CFG_FLTR,    hw.filters(QStringLiteral("MS7504")));
     fillCombo(ui->MS_CFG_CURREXIT, hw.exitMirrors(QStringLiteral("MS7504")));
@@ -322,11 +318,8 @@ void MainWindow::onDeviceStateChanged(const QString& deviceName, const QVariantM
     else return;
 
     for (auto it = settings.constBegin(); it != settings.constEnd(); ++it) {
-        QString objName = prefix + it.key();
+        const QString objName = prefix + it.key();
         QWidget* w = findChild<QWidget*>(objName);
-        // Legacy name: MS7504 grating combobox is M_CFG_GR, not MS_CFG_GR
-        if (!w && deviceName == QLatin1String("MS7504") && it.key() == QLatin1String("GR"))
-            w = findChild<QWidget*>(QStringLiteral("M_CFG_GR"));
         if (!w) continue;
 
         w->blockSignals(true);
