@@ -12,7 +12,11 @@ MeasEngine::MeasEngine(SpectralDevices* devices, DeviceState* state, QObject* pa
 {
     if (m_devices)
     {
-        connect(this, &MeasEngine::requestSetWL,   m_devices, &SpectralDevices::setWL);
+        // setWL has an extra grat argument; supply default 0 via lambda
+        connect(this, &MeasEngine::requestSetWL, m_devices,
+                [this](const QString& device, double wl) {
+                    m_devices->setWL(device, wl, 0);
+                });
         connect(this, &MeasEngine::requestAcquire, m_devices, &SpectralDevices::acquire);
         connect(this, &MeasEngine::requestAbortAll, m_devices, &SpectralDevices::abortAll);
 
@@ -59,7 +63,6 @@ bool MeasEngine::waitForReply(int timeoutMs)
     timer.setSingleShot(true);
     connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
 
-    // Also quit when we get a reply (handled in slots by setting flag + we poll)
     timer.start(timeoutMs);
 
     while (!m_replyReceived && timer.isActive())
@@ -127,7 +130,6 @@ void MeasEngine::runWavelengthScan(const QString& mono, double startWL, double s
         ++current;
         emit progress(current, total);
 
-        // Set wavelength
         emit requestSetWL(mono, wl);
         if (!waitForReply(35000))
         {
@@ -139,7 +141,6 @@ void MeasEngine::runWavelengthScan(const QString& mono, double startWL, double s
 
         if (checkAbort()) return;
 
-        // Acquire
         emit requestAcquire();
         if (!waitForReply(15000))
         {
@@ -149,7 +150,6 @@ void MeasEngine::runWavelengthScan(const QString& mono, double startWL, double s
             return;
         }
 
-        // Process
         double sum = 0.0;
         for (auto v : m_lastFrame)
             sum += v;
