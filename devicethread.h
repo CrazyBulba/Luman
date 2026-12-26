@@ -5,7 +5,6 @@
 #include <QThread>
 #include <QQueue>
 #include <QMutex>
-#include <QWaitCondition>
 #include <QAtomicInt>
 #include "devicecommand.h"
 
@@ -13,9 +12,9 @@ class DevCtrl;
 class CCD_HS101;
 
 /**
- * Lives in its own QThread.
- * Owns the device object (DevCtrl or CCD_HS101) and a priority command queue.
- * Processes commands sequentially, supports Abort (clears queue + flag).
+ * Lives in its own QThread (normal event loop).
+ * Owns the device object and a priority command queue.
+ * Commands are processed via queued processNext() so the event loop stays alive.
  */
 class DeviceThread : public QObject
 {
@@ -31,7 +30,6 @@ public:
 
     void enqueue(const DeviceCommand& cmd);
 
-    // Accessors (valid after start, from any thread via queued calls only)
     DevCtrl* mono() const { return m_mono; }
     CCD_HS101* ccd() const { return m_ccd; }
     QString deviceName() const { return m_deviceName; }
@@ -42,12 +40,12 @@ signals:
     void logMessage(const QString& str);
     void error(const QString& message);
 
-public slots:
-    void process();   // entry point after moveToThread
+private slots:
+    void onThreadStarted();
+    void processNext();
 
 private:
     bool execute(const DeviceCommand& cmd);
-    void clearQueue();
 
     Kind m_kind;
     QString m_deviceName;
@@ -55,9 +53,9 @@ private:
     QThread m_thread;
     QQueue<DeviceCommand> m_queue;
     QMutex m_mutex;
-    QWaitCondition m_cond;
     QAtomicInt m_stop{0};
     QAtomicInt m_abortFlag{0};
+    QAtomicInt m_processing{0};   // prevents redundant queued invocations
 
     DevCtrl* m_mono = nullptr;
     CCD_HS101* m_ccd = nullptr;
