@@ -53,6 +53,17 @@ private:
         return static_cast<long>(guiIndex >= 0 ? guiIndex + 1 : 1);
     }
 
+    // Map 1-based turret position (1..4) to the panel mask expected by Get/SetWaveLength.
+    static long gratingPanelFromTurretPos(long turretPos) {
+        switch (turretPos) {
+        case 1: return PANEL_GRATING1;   // 1
+        case 2: return PANEL_GRATING2;   // 2
+        case 3: return PANEL_GRATING3;   // 4
+        case 4: return PANEL_GRATING4;   // 8
+        default: return PANEL_GRATING1;
+        }
+    }
+
     static QString errorText(uint8_t code) {
         switch (code) {
         case ALL_OK:               return "OK";

@@ -268,7 +268,8 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     uint8_t shutterState = 0;
 
     if (GetTurretPos)      GetTurretPos(PANEL_TURRET1, &lNumGrating);
-    if (GetWaveLength)     GetWaveLength(lNumGrating, &slLengthWave);
+    // GetWaveLength expects the grating panel mask (1,2,4,8), not the raw turret index.
+    if (GetWaveLength)     GetWaveLength(gratingPanelFromTurretPos(lNumGrating), &slLengthWave);
     if (GetFilter)         GetFilter(PANEL_FILTER1, &filtrNum);
     if (GetFilterControlState) filterMode = GetFilterControlState(PANEL_FILTER1);
     if (GetShutterState)   shutterState = GetShutterState(PANEL_SHUTTER1);
