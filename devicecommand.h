@@ -1,0 +1,100 @@
+#ifndef DEVICECOMMAND_H
+#define DEVICECOMMAND_H
+
+#include <QString>
+#include <QVariantMap>
+#include <functional>
+#include <cstdint>
+
+/**
+ * Command for a device thread (DM160 / MS7504 / CCD).
+ *
+ * SpectralDevices enqueues these; DeviceThread executes them in order
+ * of priority (lower number = higher priority).
+ */
+struct DeviceCommand
+{
+    enum class Type {
+        Abort = 0,
+        SetAll,
+        SetWL,
+        Wait,
+        Read,
+        Acquire,
+        Init,
+        Free,
+        Custom
+    };
+
+    enum class Priority {
+        Abort   = 0,
+        High    = 1,
+        Normal  = 2,
+        Low     = 3
+    };
+
+    Type type = Type::Custom;
+    Priority priority = Priority::Normal;
+    QString device;                 // "DM160", "MS7504", "HS101"
+    QVariantMap params;
+    quint64 id = 0;
+    int timeoutMs = 30000;
+    QString description;
+    std::function<void()> action;   // optional, runs in device thread
+
+    DeviceCommand() = default;
+
+    static DeviceCommand abortCmd() {
+        DeviceCommand c;
+        c.type = Type::Abort;
+        c.priority = Priority::Abort;
+        c.description = "Abort";
+        return c;
+    }
+
+    static DeviceCommand setAll(const QString& dev, const QVariantMap& p) {
+        DeviceCommand c;
+        c.type = Type::SetAll;
+        c.device = dev;
+        c.params = p;
+        c.description = QString("setAll %1").arg(dev);
+        return c;
+    }
+
+    static DeviceCommand setWL(const QString& dev, double wl, int grat = 0) {
+        DeviceCommand c;
+        c.type = Type::SetWL;
+        c.device = dev;
+        c.params["WL"] = wl;
+        c.params["GR"] = grat;
+        c.description = QString("setWL %1 = %2").arg(dev).arg(wl);
+        return c;
+    }
+
+    static DeviceCommand acquire(const QString& dev = "HS101") {
+        DeviceCommand c;
+        c.type = Type::Acquire;
+        c.device = dev;
+        c.description = "acquire";
+        return c;
+    }
+
+    static DeviceCommand read(const QString& dev) {
+        DeviceCommand c;
+        c.type = Type::Read;
+        c.device = dev;
+        c.description = QString("read %1").arg(dev);
+        return c;
+    }
+
+    static DeviceCommand init(const QString& dev) {
+        DeviceCommand c;
+        c.type = Type::Init;
+        c.device = dev;
+        c.priority = Priority::High;
+        c.description = QString("init %1").arg(dev);
+        return c;
+    }
+};
+
+#endif // DEVICECOMMAND_H
