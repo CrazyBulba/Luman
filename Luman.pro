@@ -11,7 +11,7 @@ QMAKE_LFLAGS += -m32
 # CONFIG += mock_devices
 
 # ICMP-пинг + SetupAPI для порядка COM-портов
-LIBS += -lws2_32 -liphlpapi -lsetupapi
+LIBS += -lws2_32 -liphlpapi -lsetupapi -ladvapi32
 
 SOURCES += \
     ccd/ccd_hs101.cpp \
