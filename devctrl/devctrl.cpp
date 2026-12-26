@@ -1,4 +1,5 @@
 #include "devctrl.h"
+#include <windows.h>
 
 #include <QDebug>
 #include "QDir"
@@ -255,6 +256,32 @@ void DevCtrl::unload()
     m_loader.unload();
 }
 
+// Free-function SEH wrappers (no C++ objects).
+static bool sehCall_GetWL(bool (__stdcall *fn)(long, float*), long panel, float* out)
+{
+    if (!fn || !out) return false;
+    __try { return fn(panel, out); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+static bool sehCall_GetLong(bool (__stdcall *fn)(long, long*), long panel, long* out)
+{
+    if (!fn || !out) return false;
+    __try { return fn(panel, out); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+static bool sehCall_GetFloat(bool (__stdcall *fn)(long, float*), long panel, float* out)
+{
+    if (!fn || !out) return false;
+    __try { return fn(panel, out); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+static uint8_t sehCall_GetU8(uint8_t (__stdcall *fn)(long), long panel)
+{
+    if (!fn) return 0;
+    __try { return fn(panel); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+
 QVariantMap DevCtrl::getSpectrDeviceCfg()
 {
     QVariantMap cfg;
@@ -267,15 +294,35 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     uint8_t filterMode = 0;
     uint8_t shutterState = 0;
 
-    if (GetTurretPos)      GetTurretPos(PANEL_TURRET1, &lNumGrating);
-    // GetWaveLength expects the grating panel mask (1,2,4,8), not the raw turret index.
-    if (GetWaveLength)     GetWaveLength(gratingPanelFromTurretPos(lNumGrating), &slLengthWave);
-    if (GetFilter)         GetFilter(PANEL_FILTER1, &filtrNum);
-    if (GetFilterControlState) filterMode = GetFilterControlState(PANEL_FILTER1);
-    if (GetShutterState)   shutterState = GetShutterState(PANEL_SHUTTER1);
-    if (GetSlitWidth)      GetSlitWidth(PANEL_SLIT1, &slWidth1);
-    if (GetSlitWidth)      GetSlitWidth(PANEL_SLIT2, &slWidth2);
-    if (GetMirrorPos)      GetMirrorPos(PANEL_MIRROR1, &mirrorPos);
+    if (GetTurretPos)
+        sehCall_GetLong(GetTurretPos, PANEL_TURRET1, &lNumGrating);
+    log(QString("Read: turretPos=%1").arg(lNumGrating));
+
+    if (GetWaveLength) {
+        const long panel = gratingPanelFromTurretPos(lNumGrating);
+        // Try panel mask first (same convention as setWL). If the DLL rejects
+        // or crashes on it, fall back to the raw turret index.
+        bool got = sehCall_GetWL(GetWaveLength, panel, &slLengthWave);
+        if (!got || slLengthWave == 0.0f) {
+            float alt = 0.0f;
+            if (sehCall_GetWL(GetWaveLength, lNumGrating, &alt) && alt != 0.0f)
+                slLengthWave = alt;
+        }
+    }
+    log(QString("Read: WL=%1").arg(slLengthWave));
+
+    if (GetFilter)
+        sehCall_GetLong(GetFilter, PANEL_FILTER1, &filtrNum);
+    if (GetFilterControlState)
+        filterMode = sehCall_GetU8(GetFilterControlState, PANEL_FILTER1);
+    if (GetShutterState)
+        shutterState = sehCall_GetU8(GetShutterState, PANEL_SHUTTER1);
+    if (GetSlitWidth) {
+        sehCall_GetFloat(GetSlitWidth, PANEL_SLIT1, &slWidth1);
+        sehCall_GetFloat(GetSlitWidth, PANEL_SLIT2, &slWidth2);
+    }
+    if (GetMirrorPos)
+        sehCall_GetLong(GetMirrorPos, PANEL_MIRROR1, &mirrorPos);
 
     // Device positions are 1-based. Store 0-based indices so they match
     // combobox currentIndex() and DeviceState.
