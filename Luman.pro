@@ -17,6 +17,7 @@ SOURCES += \
     ccd/ccd_hs101.cpp \
     devctrl/devctrl.cpp \
     deviceworker.cpp \
+    monoworker.cpp \
     devicestate.cpp \
     logwindow.cpp \
     main.cpp \
@@ -36,6 +37,7 @@ HEADERS += \
     devctrl/devctrl_constants.h \
     devicecommand.h \
     deviceworker.h \
+    monoworker.h \
     devicestate.h \
     dllresolve.h \
     logwindow.h \
