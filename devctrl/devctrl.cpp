@@ -266,33 +266,55 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     float slWidth2 = 0.0f;
     uint8_t filterMode = 0;
     uint8_t shutterState = 0;
+    char turretName[128] = {0};
 
     // 1. Which grating is currently in the turret?
+    log(QStringLiteral("Read: calling GetTurretPos"));
     if (GetTurretPos)
         GetTurretPos(PANEL_TURRET1, &lNumGrating);
+    log(QString("Read: turretPos=%1").arg(lNumGrating));
 
-    // 2. Wavelength for that specific grating.
-    // Docs: GetWaveLength takes PANEL_GRATING1..4.
-    if (GetWaveLength && lNumGrating >= 1 && lNumGrating <= 4) {
-        const long panel = gratingPanelFromTurretPos(lNumGrating);
-        GetWaveLength(panel, &slLengthWave);
-        log(QString("Read: turretPos=%1 panel=%2 WL=%3").arg(lNumGrating).arg(panel).arg(slLengthWave));
-    } else {
-        log(QString("Read: turretPos=%1 (no WL query)").arg(lNumGrating));
+    // Optional: name of that turret position (for diagnostics / labels)
+    if (GetTurretPosName && lNumGrating >= 1) {
+        log(QStringLiteral("Read: calling GetTurretPosName"));
+        GetTurretPosName(PANEL_TURRET1, lNumGrating, turretName);
+        log(QString("Read: turretName='%1'").arg(QString::fromLocal8Bit(turretName)));
     }
 
+    // 2. Wavelength for that specific grating.
+    // Docs: GetWaveLength takes PANEL_GRATING1..4 (1, 2, 4, 8).
+    if (GetWaveLength && lNumGrating >= 1 && lNumGrating <= 4) {
+        const long panel = gratingPanelFromTurretPos(lNumGrating);
+        log(QString("Read: calling GetWaveLength(panel=%1)").arg(panel));
+        GetWaveLength(panel, &slLengthWave);
+        log(QString("Read: WL=%1").arg(slLengthWave));
+    } else {
+        log(QString("Read: skip GetWaveLength (turretPos=%1)").arg(lNumGrating));
+    }
+
+    log(QStringLiteral("Read: calling GetFilter"));
     if (GetFilter)
         GetFilter(PANEL_FILTER1, &filtrNum);
+    log(QString("Read: filter=%1").arg(filtrNum));
+
+    log(QStringLiteral("Read: calling GetFilterControlState"));
     if (GetFilterControlState)
         filterMode = GetFilterControlState(PANEL_FILTER1);
+
+    log(QStringLiteral("Read: calling GetShutterState"));
     if (GetShutterState)
         shutterState = GetShutterState(PANEL_SHUTTER1);
+
+    log(QStringLiteral("Read: calling GetSlitWidth"));
     if (GetSlitWidth) {
         GetSlitWidth(PANEL_SLIT1, &slWidth1);
         GetSlitWidth(PANEL_SLIT2, &slWidth2);
     }
+
+    log(QStringLiteral("Read: calling GetMirrorPos"));
     if (GetMirrorPos)
         GetMirrorPos(PANEL_MIRROR1, &mirrorPos);
+    log(QString("Read: mirror=%1").arg(mirrorPos));
 
     // Device positions are 1-based. Store 0-based indices so they match
     // combobox currentIndex() and DeviceState.
@@ -307,6 +329,7 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     cfg["SLIT2"]     = slWidth2;
     cfg["CURREXIT"]  = toZeroBased(mirrorPos);
 
+    log(QStringLiteral("Read: done"));
     return cfg;
 }
 
