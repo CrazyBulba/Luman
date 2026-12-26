@@ -2,7 +2,9 @@
 #include "devctrl/devctrl.h"
 #include "ccd/ccd_hs101.h"
 #include <QDebug>
+#include <QElapsedTimer>
 #include <algorithm>
+#include <windows.h>
 
 DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent)
     : QObject(parent)
@@ -46,7 +48,6 @@ void DeviceThread::enqueue(const DeviceCommand& cmd)
         m_abortFlag.storeRelease(1);
     }
 
-    // Insert by priority (lower number = higher priority)
     auto it = std::find_if(m_queue.begin(), m_queue.end(),
                            [&](const DeviceCommand& existing) {
                                return static_cast<int>(c.priority) < static_cast<int>(existing.priority);
@@ -64,7 +65,6 @@ void DeviceThread::clearQueue()
 
 void DeviceThread::process()
 {
-    // Create device object in this thread
     if (m_kind == Kind::Mono)
         m_mono = new DevCtrl;
     else
@@ -123,28 +123,74 @@ void DeviceThread::process()
 
 bool DeviceThread::execute(const DeviceCommand& cmd)
 {
+    // Helper: abort-aware timeout check
+    auto timedOut = [&](QElapsedTimer& t, int limit) {
+        return m_abortFlag.loadAcquire() || t.elapsed() > limit;
+    };
+
     if (m_kind == Kind::Mono && m_mono)
     {
         switch (cmd.type)
         {
+        case DeviceCommand::Type::Load:
+        {
+            QString portStr = cmd.params.value("comPort").toString();
+            bool ok = false;
+            uint port = portStr.remove("COM", Qt::CaseInsensitive).toUInt(&ok);
+            if (!ok || port > 255)
+            {
+                emit error(QString("Invalid COM port: %1").arg(cmd.params.value("comPort").toString()));
+                return false;
+            }
+            HWND hwnd = reinterpret_cast<HWND>(static_cast<quintptr>(cmd.params.value("hwnd").toULongLong()));
+            return m_mono->loadDevice(hwnd, static_cast<uint8_t>(port), cmd.device, true);
+        }
+
         case DeviceCommand::Type::SetWL:
-            return m_mono->setWL(cmd.params.value("WL").toFloat(),
-                                 cmd.params.value("GR", 0).toInt(), false)
-                   && m_mono->waitForDevice(cmd.timeoutMs);
+            if (!m_mono->setWL(cmd.params.value("WL").toFloat(),
+                               cmd.params.value("GR", 0).toInt(), false))
+                return false;
+            return m_mono->waitForDevice(cmd.timeoutMs);
 
         case DeviceCommand::Type::SetAll:
-            // Minimal: WL + wait. Full parameter set can be expanded.
-            if (cmd.params.contains("WL"))
-                m_mono->setWL(cmd.params.value("WL").toFloat(),
-                              cmd.params.value("GR", 0).toInt(), false);
+        {
+            const auto& s = cmd.params;
+
+            if (s.contains("WL"))
+                m_mono->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
+
+            if (s.contains("FLTR"))
+                m_mono->setFilter(0, s.value("FLTR").toInt());
+            if (s.contains("FLTRAUTO"))
+                m_mono->setFilterAuto(0, s.value("FLTRAUTO").toBool());
+
+            if (s.contains("SHTR1"))
+                m_mono->setShutter(0, s.value("SHTR1").toBool());
+            if (s.contains("SHTR2"))
+                m_mono->setShutter(1, s.value("SHTR2").toBool());
+
+            if (s.contains("INSLIT1"))
+                m_mono->setSlitWidth(0, s.value("INSLIT1").toFloat());
+            if (s.contains("OUTSLIT2"))
+                m_mono->setSlitWidth(1, s.value("OUTSLIT2").toFloat());
+            if (s.contains("SLT1"))
+                m_mono->setSlitWidth(0, s.value("SLT1").toFloat());
+            if (s.contains("SLT2"))
+                m_mono->setSlitWidth(1, s.value("SLT2").toFloat());
+
+            if (s.contains("Mirror"))
+                m_mono->setMirror(0, s.value("Mirror").toInt());
+            if (s.contains("CURREXIT"))
+                m_mono->setMirror(0, s.value("CURREXIT").toInt());
+
             return m_mono->waitForDevice(cmd.timeoutMs);
+        }
 
         case DeviceCommand::Type::Wait:
             return m_mono->waitForDevice(cmd.timeoutMs);
 
         case DeviceCommand::Type::Read:
-            // readback is done by orchestrator via signal; here just succeed
-            return true;
+            return true;   // readback via orchestrator / DeviceState
 
         default:
             if (cmd.action) { cmd.action(); return true; }
@@ -156,15 +202,35 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         switch (cmd.type)
         {
         case DeviceCommand::Type::Init:
-            return m_ccd->loadDll() && m_ccd->loadCamera();
+        {
+            QElapsedTimer timer;
+            timer.start();
+            bool ok = m_ccd->loadDll() && m_ccd->loadCamera();
+            if (timedOut(timer, cmd.timeoutMs))
+            {
+                emit error("CCD Init timeout or aborted");
+                return false;
+            }
+            return ok;
+        }
 
         case DeviceCommand::Type::Acquire:
         {
+            QElapsedTimer timer;
+            timer.start();
             uint16_t buf[1024] = {};
-            if (!m_ccd->readFrame(buf))
+            bool ok = m_ccd->readFrame(buf);
+            if (timedOut(timer, cmd.timeoutMs))
+            {
+                emit error("CCD Acquire timeout or aborted");
                 return false;
+            }
+            if (!ok)
+                return false;
+
             QVector<quint16> v(1024);
-            for (int i = 0; i < 1024; ++i) v[i] = buf[i];
+            for (int i = 0; i < 1024; ++i)
+                v[i] = buf[i];
             emit frameReady(v);
             return true;
         }
