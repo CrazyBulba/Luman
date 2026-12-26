@@ -4,9 +4,11 @@
 SpectralDevices::SpectralDevices(QObject *parent)
     : QObject(parent)
 {
-    m_dm160  = new DeviceThread(DeviceThread::Kind::Mono, "DM160", this);
-    m_ms7504 = new DeviceThread(DeviceThread::Kind::Mono, "MS7504", this);
-    m_ccd    = new DeviceThread(DeviceThread::Kind::CCD,  "HS101", this);
+    // No parent: Qt forbids moveToThread on objects with a parent.
+    // If parented, process() stays in the GUI thread and freezes the UI.
+    m_dm160  = new DeviceThread(DeviceThread::Kind::Mono, "DM160");
+    m_ms7504 = new DeviceThread(DeviceThread::Kind::Mono, "MS7504");
+    m_ccd    = new DeviceThread(DeviceThread::Kind::CCD,  "HS101");
 
     auto connectThread = [this](DeviceThread* t) {
         connect(t, &DeviceThread::commandFinished, this, &SpectralDevices::onCommandFinished);
@@ -23,6 +25,10 @@ SpectralDevices::SpectralDevices(QObject *parent)
 SpectralDevices::~SpectralDevices()
 {
     stopThreads();
+    delete m_dm160;
+    delete m_ms7504;
+    delete m_ccd;
+    m_dm160 = m_ms7504 = m_ccd = nullptr;
 }
 
 void SpectralDevices::setDeviceSettings(DeviceState* ptr)
