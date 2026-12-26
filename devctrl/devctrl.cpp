@@ -306,16 +306,28 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
                  .arg(lNumGrating).arg(nameOk).arg(QString::fromLocal8Bit(turretName)));
     }
 
-    // 2. Wavelength.
-    // Panel mask (1,2,4,8) crashes the DLL on this instrument.
-    // GetTurretPos returns 1..4 and GetTurretPosName expects the same index,
-    // so ask GetWaveLength with that raw index.
-    if (GetWaveLength && lNumGrating >= 1 && lNumGrating <= 4) {
-        step(QString("calling GetWaveLength(index=%1)").arg(lNumGrating));
-        const bool ok = GetWaveLength(lNumGrating, &slLengthWave);
-        step(QString("GetWaveLength(index=%1) ok=%2 WL=%3").arg(lNumGrating).arg(ok).arg(slLengthWave));
-    } else {
-        step(QString("skip GetWaveLength (index=%1)").arg(lNumGrating));
+    // Extra: what does GetCurGratingParam say?
+    if (GetCurGratingParam) {
+        int a = 0, b = 0;
+        const bool ok = GetCurGratingParam(PANEL_TURRET1, &a, &b);
+        step(QString("GetCurGratingParam ok=%1 a=%2 b=%3").arg(ok).arg(a).arg(b));
+    }
+
+    // Wavelength. Try the turret index, and also PANEL_GRATING1 (safe value 1)
+    // so we can see which argument the DLL actually accepts.
+    if (GetWaveLength) {
+        if (lNumGrating >= 1 && lNumGrating <= 4) {
+            step(QString("calling GetWaveLength(index=%1)").arg(lNumGrating));
+            bool ok = GetWaveLength(lNumGrating, &slLengthWave);
+            step(QString("GetWaveLength(index=%1) ok=%2 WL=%3").arg(lNumGrating).arg(ok).arg(slLengthWave));
+        }
+        if (slLengthWave == 0.0f) {
+            float alt = 0.0f;
+            const bool ok = GetWaveLength(PANEL_GRATING1, &alt);
+            step(QString("GetWaveLength(PANEL_GRATING1=1) ok=%1 WL=%2").arg(ok).arg(alt));
+            if (ok && alt != 0.0f)
+                slLengthWave = alt;
+        }
     }
 
     if (GetFilter)
