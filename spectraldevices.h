@@ -1,18 +1,20 @@
 #ifndef SPECTRALDEVICES_H
 #define SPECTRALDEVICES_H
 
-#include "devctrl/devctrl.h"
-#include "ccd/ccd_hs101.h"
 #include <QObject>
-#include <QLibrary>
-#include "QVector"
 #include <QString>
+#include <QVariantMap>
+#include <QVector>
 #include <windows.h>
-#include <cstdint>
-#include "QList"
-#include "QVariantMap"
 #include "devicestate.h"
+#include "devicethread.h"
 
+/**
+ * Thin dispatcher.
+ * Owns three DeviceThreads (DM160, MS7504, CCD).
+ * Accepts high-level requests and enqueues DeviceCommands.
+ * Forwards results via signals.
+ */
 class SpectralDevices : public QObject
 {
     Q_OBJECT
@@ -20,54 +22,51 @@ public:
     explicit SpectralDevices(QObject *parent = nullptr);
     ~SpectralDevices();
 
-    //settings
     void setDeviceSettings(DeviceState* ptr);
 
-    bool load(QString deviceName, QString comPort, HWND hwnd);
+    void startThreads();
+    void stopThreads();
+
+    // --- Compatibility wrappers (old API, now enqueue or stub) ---
+    bool load(const QString& deviceName, const QString& comPort, HWND hwnd);
     bool freeAllDevices();
     bool readAllDevices();
-    //READ
-    bool loadAll(HWND hwnd);
-    bool readAll();
     void readFrame();
-    bool setCurrWL(QString, int);
-
+    bool setCurrWL(const QString& device, int wl);
     void showWindow();
-    //ccd
-    bool initCCD();
 
+    // Temporary buffer for old GUI path; prefer frameReady signal
+    uint16_t ccdBuffer[1024] = {};
 
-    uint16_t ccdBuffer [1024];
-
-    void setAll (const QString& device);
-    bool read(const QString& device);
-
-
+public slots:
+    void setAll(const QString& device);
+    void setWL(const QString& device, double wl, int grat = 0);
+    void acquire();
+    void read(const QString& device);
+    void initCCD();
+    void abortAll();
 
 signals:
-    void readAllDone(const QVariantMap& dm160_settings, const QVariantMap& ms7504_settings, const QVariantMap& hs101_settings);
-    void writeToLog(const QString &str);
+    void commandFinished(const QString& device, quint64 id, bool success, const QString& description);
+    void frameReady(const QVector<quint16>& buffer);
+    void writeToLog(const QString& str);
+    void error(const QString& message);
 
 private slots:
-    void onDeviceLog(const QString &str);
+    void onCommandFinished(quint64 id, bool success, const QString& description);
+    void onFrameReady(const QVector<quint16>& buffer);
+    void onSettingsRead(const QString& device, const QVariantMap& settings);
+    void onDeviceLog(const QString& str);
+    void onDeviceError(const QString& message);
 
 private:
+    DeviceThread* threadFor(const QString& device) const;
 
-    bool readAll_DM160();
-    bool readAll_MS7504();
-    bool readAll_HS101();
+    DeviceThread* m_dm160 = nullptr;
+    DeviceThread* m_ms7504 = nullptr;
+    DeviceThread* m_ccd = nullptr;
 
-    bool setAll_DM160(const QVariantMap& s);
-    bool setAll_MS7504(const QVariantMap& s);
-    bool setAll_HS101(const QVariantMap& s);
-
-    DevCtrl* dm160 = nullptr;
-    DevCtrl* ms7504 = nullptr;
-    CCD_HS101* hs101 = nullptr;
-
-    DeviceState* deviceS = nullptr;
-
-
+    DeviceState* m_state = nullptr;
 };
 
 #endif // SPECTRALDEVICES_H
