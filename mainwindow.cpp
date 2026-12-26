@@ -26,6 +26,7 @@ MainWindow::MainWindow(QWidget *parent)
     deviceManager->startThreads();
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
+    connect(deviceManager,&SpectralDevices::deviceHung,this,&MainWindow::onDeviceHung);
     connect(deviceManager, &SpectralDevices::frameReady, this, [this](const QVector<quint16>& buf) {
         QVector<double> x(buf.size()), y(buf.size());
         for (int i = 0; i < buf.size(); ++i) {
@@ -343,6 +344,12 @@ void MainWindow::on_startButton_clicked()
 void MainWindow::appendLog(const QString &str)
 {
     m_logWindow->appendStr(str);
+}
+
+void MainWindow::onDeviceHung(const QString &device, const QString &message)
+{
+    appendLog(QStringLiteral("ERROR: %1").arg(message));
+    QMessageBox::warning(this, QStringLiteral("Прибор не отвечает (%1)").arg(device), message);
 }
 
 void MainWindow::showLogWindow()

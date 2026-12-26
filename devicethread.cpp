@@ -15,26 +15,38 @@ DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent
     , m_kind(kind)
     , m_deviceName(deviceName)
 {
-    moveToThread(&m_thread);
-    connect(&m_thread, &QThread::started, this, &DeviceThread::onThreadStarted);
+    m_thread = new QThread;
+    moveToThread(m_thread);
+    connect(m_thread, &QThread::started, this, &DeviceThread::onThreadStarted);
+    connect(m_thread, &QThread::finished, this, &DeviceThread::onThreadFinished, Qt::DirectConnection);
 }
 
 DeviceThread::~DeviceThread()
 {
-    stop();
+    shutdown();
 }
 
 void DeviceThread::start()
 {
-    if (!m_thread.isRunning())
-        m_thread.start();
+    if (!m_thread->isRunning())
+        m_thread->start();
 }
 
-void DeviceThread::stop()
+void DeviceThread::shutdown()
 {
     m_stop.storeRelease(1);
-    m_thread.quit();
-    m_thread.wait(3000);
+    if (!m_thread)
+        return;
+    m_thread->quit();
+    if (m_thread->wait(3000))
+    {
+        delete m_thread;
+        m_thread = nullptr;
+    }
+    else
+    {
+        qWarning() << m_deviceName << "thread did not stop in time, leaked";
+    }
 }
 
 void DeviceThread::enqueue(const DeviceCommand& cmd)
@@ -74,10 +86,22 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
     auto result = std::make_shared<bool>(false);
     QThread* worker = QThread::create([fn, result] { *result = fn(); });
     m_worker = worker;
-    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
     connect(worker, &QThread::finished, this, [this, worker] {
         if (m_worker == worker)
             m_worker = nullptr;
+        for (auto it = m_orphans.begin(); it != m_orphans.end();)
+        {
+            if (it->worker == worker)
+            {
+                delete it->mono;
+                it = m_orphans.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+        worker->deleteLater();
     });
     worker->start();
 
@@ -92,8 +116,11 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
         }
         if (timer.elapsed() > timeoutMs)
         {
-            emit error(QString("%1: operation timeout after %2 ms, device may still be busy")
-                       .arg(m_deviceName).arg(timeoutMs));
+            m_hung = true;
+            const QString text = QString("%1: no response within %2 ms. Power-cycle the device and run init.")
+                                     .arg(m_deviceName).arg(timeoutMs);
+            emit error(text);
+            emit deviceHung(m_deviceName, text);
             return false;
         }
         QThread::msleep(50);
@@ -111,6 +138,19 @@ void DeviceThread::onThreadStarted()
         m_ccd = new CCD_HS101;
 
     emit logMessage(QString("DeviceThread %1 started").arg(m_deviceName));
+}
+
+void DeviceThread::onThreadFinished()
+{
+    if (m_worker && m_worker->isRunning())
+    {
+        qWarning() << m_deviceName << "hung operation still running, device objects not released";
+        return;
+    }
+    delete m_mono;
+    m_mono = nullptr;
+    delete m_ccd;
+    m_ccd = nullptr;
 }
 
 void DeviceThread::processNext()
@@ -139,6 +179,12 @@ void DeviceThread::processNext()
         if (m_abortFlag.loadAcquire())
         {
             emit commandFinished(cmd.id, false, "Skipped (abort)");
+            continue;
+        }
+
+        if (m_hung && cmd.type != DeviceCommand::Type::Load)
+        {
+            emit commandFinished(cmd.id, false, "Rejected: device hung, run init");
             continue;
         }
 
@@ -186,6 +232,18 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
             emit logMessage(QString("Loading %1: %2 → ordinal %3 (1-based)")
                             .arg(m_deviceName, comPort).arg(ordinal));
 
+            if (m_hung)
+            {
+                if (m_worker)
+                    m_orphans.append(Orphan{m_worker, m_mono});
+                else
+                    delete m_mono;
+                m_worker = nullptr;
+                m_mono = new DevCtrl;
+                m_hung = false;
+                emit logMessage(QString("%1: device object recreated after hang").arg(m_deviceName));
+            }
+
             const bool success = runBlocking(
                 [mono = m_mono, hwnd, ordinal, name = m_deviceName] {
                     return mono->loadDevice(hwnd, static_cast<uint8_t>(ordinal), name, true);
@@ -198,50 +256,64 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         }
 
         case DeviceCommand::Type::SetWL:
-            if (!m_mono->setWL(cmd.params.value("WL").toFloat(),
-                               cmd.params.value("GR", 0).toInt(), false))
-                return false;
-            return m_mono->waitForDevice(cmd.timeoutMs);
+        {
+            const float wl = cmd.params.value("WL").toFloat();
+            const int grat = cmd.params.value("GR", 0).toInt();
+            const int timeout = cmd.timeoutMs;
+            return runBlocking(
+                [mono = m_mono, wl, grat, timeout] {
+                    return mono->setWL(wl, grat, false) && mono->waitForDevice(timeout);
+                },
+                timeout);
+        }
 
         case DeviceCommand::Type::SetAll:
         {
-            const auto& s = cmd.params;
+            const QVariantMap s = cmd.params;
+            const int timeout = cmd.timeoutMs;
+            const bool motion = DeviceCommand::motionTimeoutMs(s) > 0;
 
-            if (s.contains("GR"))
-                m_mono->setTurret(s.value("GR").toInt());
+            auto body = [mono = m_mono, s, timeout, motion] {
+                if (s.contains("GR"))
+                    mono->setTurret(s.value("GR").toInt());
 
-            if (s.contains("WL"))
-                m_mono->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
+                if (s.contains("WL"))
+                    mono->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
 
-            if (s.contains("FLTR"))
-                m_mono->setFilter(0, s.value("FLTR").toInt());
-            if (s.contains("FLTRAUTO"))
-                m_mono->setFilterAuto(0, s.value("FLTRAUTO").toBool());
+                if (s.contains("FLTR"))
+                    mono->setFilter(0, s.value("FLTR").toInt());
+                if (s.contains("FLTRAUTO"))
+                    mono->setFilterAuto(0, s.value("FLTRAUTO").toBool());
 
-            if (s.contains("SHTR1"))
-                m_mono->setShutter(0, s.value("SHTR1").toBool());
-            if (s.contains("SHTR2"))
-                m_mono->setShutter(1, s.value("SHTR2").toBool());
+                if (s.contains("SHTR1"))
+                    mono->setShutter(0, s.value("SHTR1").toBool());
+                if (s.contains("SHTR2"))
+                    mono->setShutter(1, s.value("SHTR2").toBool());
 
-            if (s.contains("INSLIT1"))
-                m_mono->setSlitWidth(0, s.value("INSLIT1").toFloat());
-            if (s.contains("OUTSLIT2"))
-                m_mono->setSlitWidth(1, s.value("OUTSLIT2").toFloat());
-            if (s.contains("SLT1"))
-                m_mono->setSlitWidth(0, s.value("SLT1").toFloat());
-            if (s.contains("SLT2"))
-                m_mono->setSlitWidth(1, s.value("SLT2").toFloat());
+                if (s.contains("INSLIT1"))
+                    mono->setSlitWidth(0, s.value("INSLIT1").toFloat());
+                if (s.contains("OUTSLIT2"))
+                    mono->setSlitWidth(1, s.value("OUTSLIT2").toFloat());
+                if (s.contains("SLT1"))
+                    mono->setSlitWidth(0, s.value("SLT1").toFloat());
+                if (s.contains("SLT2"))
+                    mono->setSlitWidth(1, s.value("SLT2").toFloat());
 
-            if (s.contains("Mirror"))
-                m_mono->setMirror(0, s.value("Mirror").toInt());
-            if (s.contains("CURREXIT"))
-                m_mono->setMirror(0, s.value("CURREXIT").toInt());
+                if (s.contains("Mirror"))
+                    mono->setMirror(0, s.value("Mirror").toInt());
+                if (s.contains("CURREXIT"))
+                    mono->setMirror(0, s.value("CURREXIT").toInt());
 
-            return m_mono->waitForDevice(cmd.timeoutMs);
+                return motion ? mono->waitForDevice(timeout) : true;
+            };
+
+            return motion ? runBlocking(body, timeout) : body();
         }
 
         case DeviceCommand::Type::Wait:
-            return m_mono->waitForDevice(cmd.timeoutMs);
+            return runBlocking(
+                [mono = m_mono, timeout = cmd.timeoutMs] { return mono->waitForDevice(timeout); },
+                cmd.timeoutMs);
 
         case DeviceCommand::Type::Read:
         {

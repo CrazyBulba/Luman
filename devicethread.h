@@ -29,7 +29,7 @@ public:
     ~DeviceThread() override;
 
     void start();
-    void stop();
+    void shutdown();
 
     void enqueue(const DeviceCommand& cmd);
 
@@ -43,12 +43,19 @@ signals:
     void settingsRead(const QString& device, const QVariantMap& settings);
     void logMessage(const QString& str);
     void error(const QString& message);
+    void deviceHung(const QString& device, const QString& message);
 
 private slots:
     void onThreadStarted();
+    void onThreadFinished();
     void processNext();
 
 private:
+    struct Orphan {
+        QThread* worker;
+        DevCtrl* mono;
+    };
+
     bool execute(const DeviceCommand& cmd);
     // Runs a blocking DLL call in a temporary worker thread, polling abort and timeout.
     // A timed-out worker keeps running; the device stays busy until it returns.
@@ -57,7 +64,7 @@ private:
     Kind m_kind;
     QString m_deviceName;
 
-    QThread m_thread;
+    QThread* m_thread = nullptr;
     QQueue<DeviceCommand> m_queue;
     QMutex m_mutex;
     QAtomicInt m_stop{0};
@@ -67,6 +74,8 @@ private:
     DevCtrl* m_mono = nullptr;
     CCD_HS101* m_ccd = nullptr;
     QThread* m_worker = nullptr;
+    QList<Orphan> m_orphans;
+    bool m_hung = false;
 
     quint64 m_nextId = 1;
 };
