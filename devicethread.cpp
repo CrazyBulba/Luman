@@ -3,6 +3,7 @@
 #include "ccd/ccd_hs101.h"
 #include <QDebug>
 #include <QElapsedTimer>
+#include <QMetaObject>
 #include <algorithm>
 #include <windows.h>
 
@@ -12,7 +13,7 @@ DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent
     , m_deviceName(deviceName)
 {
     moveToThread(&m_thread);
-    connect(&m_thread, &QThread::started, this, &DeviceThread::process);
+    connect(&m_thread, &QThread::started, this, &DeviceThread::onThreadStarted);
 }
 
 DeviceThread::~DeviceThread()
@@ -29,41 +30,38 @@ void DeviceThread::start()
 void DeviceThread::stop()
 {
     m_stop.storeRelease(1);
-    m_cond.wakeAll();
     m_thread.quit();
     m_thread.wait(3000);
 }
 
 void DeviceThread::enqueue(const DeviceCommand& cmd)
 {
-    QMutexLocker lock(&m_mutex);
-
-    DeviceCommand c = cmd;
-    if (c.id == 0)
-        c.id = m_nextId++;
-
-    if (c.type == DeviceCommand::Type::Abort)
     {
-        m_queue.clear();
-        m_abortFlag.storeRelease(1);
+        QMutexLocker lock(&m_mutex);
+
+        DeviceCommand c = cmd;
+        if (c.id == 0)
+            c.id = m_nextId++;
+
+        if (c.type == DeviceCommand::Type::Abort)
+        {
+            m_queue.clear();
+            m_abortFlag.storeRelease(1);
+        }
+
+        auto it = std::find_if(m_queue.begin(), m_queue.end(),
+                               [&](const DeviceCommand& existing) {
+                                   return static_cast<int>(c.priority) < static_cast<int>(existing.priority);
+                               });
+        m_queue.insert(it, c);
     }
 
-    auto it = std::find_if(m_queue.begin(), m_queue.end(),
-                           [&](const DeviceCommand& existing) {
-                               return static_cast<int>(c.priority) < static_cast<int>(existing.priority);
-                           });
-    m_queue.insert(it, c);
-
-    m_cond.wakeOne();
+    // Schedule processing in the device thread without blocking its event loop
+    if (m_processing.testAndSetAcquire(0, 1))
+        QMetaObject::invokeMethod(this, "processNext", Qt::QueuedConnection);
 }
 
-void DeviceThread::clearQueue()
-{
-    QMutexLocker lock(&m_mutex);
-    m_queue.clear();
-}
-
-void DeviceThread::process()
+void DeviceThread::onThreadStarted()
 {
     if (m_kind == Kind::Mono)
         m_mono = new DevCtrl;
@@ -71,19 +69,21 @@ void DeviceThread::process()
         m_ccd = new CCD_HS101;
 
     emit logMessage(QString("DeviceThread %1 started").arg(m_deviceName));
+}
 
+void DeviceThread::processNext()
+{
     while (!m_stop.loadAcquire())
     {
         DeviceCommand cmd;
 
         {
             QMutexLocker lock(&m_mutex);
-            while (m_queue.isEmpty() && !m_stop.loadAcquire())
-                m_cond.wait(&m_mutex);
-
-            if (m_stop.loadAcquire())
-                break;
-
+            if (m_queue.isEmpty())
+            {
+                m_processing.storeRelease(0);
+                return;   // event loop free to process other events
+            }
             cmd = m_queue.dequeue();
         }
 
@@ -113,17 +113,11 @@ void DeviceThread::process()
         emit commandFinished(cmd.id, ok, cmd.description);
     }
 
-    delete m_mono;
-    delete m_ccd;
-    m_mono = nullptr;
-    m_ccd = nullptr;
-
-    emit logMessage(QString("DeviceThread %1 stopped").arg(m_deviceName));
+    m_processing.storeRelease(0);
 }
 
 bool DeviceThread::execute(const DeviceCommand& cmd)
 {
-    // Helper: abort-aware timeout check
     auto timedOut = [&](QElapsedTimer& t, int limit) {
         return m_abortFlag.loadAcquire() || t.elapsed() > limit;
     };
@@ -190,7 +184,7 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
             return m_mono->waitForDevice(cmd.timeoutMs);
 
         case DeviceCommand::Type::Read:
-            return true;   // readback via orchestrator / DeviceState
+            return true;
 
         default:
             if (cmd.action) { cmd.action(); return true; }
