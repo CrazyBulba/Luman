@@ -65,13 +65,8 @@ MainWindow::MainWindow(QWidget *parent)
     spectrumView = new SpectrumView(this);
     ui->spectrViewer->addWidget(spectrumView);
 
-    // GUI fallback (only if config loaded; otherwise already blocked)
-    if (hwOk) {
-        if (auto *view = qobject_cast<QListView*>(ui->DM_CFG_FLTR->view()))
-            view->setRowHidden(0, true);
-        if (ui->DM_CFG_FLTR->count() > 1)
-            ui->DM_CFG_FLTR->setCurrentIndex(1);
-    }
+    // Comboboxes are already filled with 0-based items from HardwareConfig.
+    // First item (index 0) corresponds to device position 1.
 }
 
 void MainWindow::blockInstrumentInterface()

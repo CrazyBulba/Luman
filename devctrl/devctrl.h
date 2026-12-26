@@ -23,12 +23,14 @@ public:
     QVariantMap getSpectrDeviceCfg();
 
     // High-level device operations
+    // grat / pos arguments are 0-based (match combobox currentIndex / DeviceState)
     bool setWL(float wl, int grat, bool resgo);
-    bool setFilter(int filterIdx, int pos);
+    bool setTurret(int gratIdx);                 // 0-based grating index
+    bool setFilter(int filterIdx, int pos);      // pos is 0-based
     bool setFilterAuto(int filterIdx, bool autoMode);
     bool setShutter(int shutterIdx, bool open);
     bool setSlitWidth(int slitIdx, float width);
-    bool setMirror(int mirrorIdx, int pos);
+    bool setMirror(int mirrorIdx, int pos);      // pos is 0-based
     bool waitForDevice(int timeoutMs);
 
     // Device info / diagnostics
@@ -42,6 +44,15 @@ signals:
     void logStr(const QString &str);
 
 private:
+    // Convert device 1-based position to 0-based index for GUI / DeviceState.
+    static int toZeroBased(long devicePos) {
+        return (devicePos >= 1) ? static_cast<int>(devicePos - 1) : 0;
+    }
+    // Convert 0-based GUI index to 1-based device position.
+    static long toOneBased(int guiIndex) {
+        return static_cast<long>(guiIndex >= 0 ? guiIndex + 1 : 1);
+    }
+
     static QString errorText(uint8_t code) {
         switch (code) {
         case ALL_OK:               return "OK";

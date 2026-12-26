@@ -6,7 +6,6 @@
 #include "devctrl/devctrl_constants.h"
 #include <QElapsedTimer>
 #include <QThread>
-#include "devctrl_GetIndex.h"
 
 DevCtrl::~DevCtrl()
 {
@@ -277,19 +276,22 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     if (GetSlitWidth)      GetSlitWidth(PANEL_SLIT2, &slWidth2);
     if (GetMirrorPos)      GetMirrorPos(PANEL_MIRROR1, &mirrorPos);
 
+    // Device positions are 1-based. Store 0-based indices so they match
+    // combobox currentIndex() and DeviceState.
     cfg["WL"]        = slLengthWave;
-    cfg["GR"]        = getGrattingIndex(lNumGrating);
-    cfg["FLTR"]      = getFiltrIndex(filtrNum);
+    cfg["GR"]        = toZeroBased(lNumGrating);
+    cfg["FLTR"]      = toZeroBased(filtrNum);
     cfg["FLTRAUTO"]  = filterMode;
     cfg["SHTR1"]     = shutterState;
     cfg["INSLIT1"]   = slWidth1;
     cfg["OUTSLIT2"]  = slWidth2;
     cfg["SLIT1"]     = slWidth1;
     cfg["SLIT2"]     = slWidth2;
-    cfg["CURREXIT"]  = getMirrorIndex(mirrorPos);
+    cfg["CURREXIT"]  = toZeroBased(mirrorPos);
 
     return cfg;
 }
+
 
 bool DevCtrl::setWL(float wl, int grat, bool resgo)
 {
@@ -317,9 +319,24 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
     return ok;
 }
 
+bool DevCtrl::setTurret(int gratIdx)
+{
+    logCmd("setTurret", QString("grat=%1 (0-based)").arg(gratIdx));
+
+    if (!SetTurret) {
+        log("ERROR setTurret: SetTurret not available");
+        return false;
+    }
+
+    const long devicePos = toOneBased(gratIdx);
+    const bool ok = SetTurret(PANEL_TURRET1, devicePos);
+    logResult("setTurret", ok);
+    return ok;
+}
+
 bool DevCtrl::setFilter(int filterIdx, int pos)
 {
-    logCmd("setFilter", QString("idx=%1 pos=%2").arg(filterIdx).arg(pos));
+    logCmd("setFilter", QString("idx=%1 pos=%2 (0-based)").arg(filterIdx).arg(pos));
 
     int64_t panel = PANEL_FILTER1;
     switch (filterIdx) {
@@ -337,7 +354,8 @@ bool DevCtrl::setFilter(int filterIdx, int pos)
         return false;
     }
 
-    const bool ok = SetFilter(panel, pos);
+    const long devicePos = toOneBased(pos);
+    const bool ok = SetFilter(panel, devicePos);
     logResult("setFilter", ok);
     return ok;
 }
@@ -444,7 +462,8 @@ bool DevCtrl::setMirror(int mirrorIdx, int pos)
         return false;
     }
 
-    const bool ok = SetMirror(panel, pos);
+    const long devicePos = toOneBased(pos);
+    const bool ok = SetMirror(panel, devicePos);
     logResult("setMirror", ok);
     return ok;
 }

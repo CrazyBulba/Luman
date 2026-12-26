@@ -179,6 +179,9 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         {
             const auto& s = cmd.params;
 
+            if (s.contains("GR"))
+                m_mono->setTurret(s.value("GR").toInt());
+
             if (s.contains("WL"))
                 m_mono->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
 
