@@ -18,8 +18,19 @@ MainWindow::MainWindow(QWidget *parent)
     m_logWindow = new LogWindow;
 
     deviceManager->setDeviceSettings(deviceState);
+    deviceManager->startThreads();
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
+    connect(deviceManager, &SpectralDevices::frameReady, this, [this](const QVector<quint16>& buf) {
+        QVector<double> x(buf.size()), y(buf.size());
+        for (int i = 0; i < buf.size(); ++i) {
+            x[i] = i + 1;
+            y[i] = buf[i];
+        }
+        if (spectrumView)
+            spectrumView->setLayer("Live", x, y);
+    });
+
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
 
@@ -30,7 +41,6 @@ MainWindow::MainWindow(QWidget *parent)
 
     parseWidgetSignals();
 
-
     // Viewer
     spectrumView = new SpectrumView(this);
     ui->spectrViewer->addWidget(spectrumView);
@@ -39,7 +49,6 @@ MainWindow::MainWindow(QWidget *parent)
     if (auto *view = qobject_cast<QListView*>(ui->DM_CFG_FLTR->view()))
             view->setRowHidden(0, true);
     ui->DM_CFG_FLTR->setCurrentIndex(1);
-
 }
 
 MainWindow::~MainWindow()
@@ -78,7 +87,6 @@ void MainWindow::parseWidgetSignals()
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::init_clicked);
             if (name.contains("_READ"))
                 connect(qobject_cast<QPushButton*>(w), &QPushButton::clicked, this, &MainWindow::read_clicked);
-
         }
     }
 }
@@ -89,48 +97,26 @@ void MainWindow::connectWidget(QWidget* w)
         return;
 
     if (auto* sp = qobject_cast<QDoubleSpinBox*>(w)) {
-        connect(sp,
-                QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-                this,
-                [this, w](double) {
-                    onWidgetChanged(w);
-                });
+        connect(sp, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+                this, [this, w](double) { onWidgetChanged(w); });
     }
     else if (auto* sp = qobject_cast<QSpinBox*>(w)) {
-        connect(sp,
-                QOverload<int>::of(&QSpinBox::valueChanged),
-                this,
-                [this, w](int) {
-                    onWidgetChanged(w);
-                });
+        connect(sp, QOverload<int>::of(&QSpinBox::valueChanged),
+                this, [this, w](int) { onWidgetChanged(w); });
     }
     else if (auto* cb = qobject_cast<QComboBox*>(w)) {
-        connect(cb,
-                QOverload<int>::of(&QComboBox::currentIndexChanged),
-                this,
-                [this, w](int) {
-                    onWidgetChanged(w);
-                });
+        connect(cb, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                this, [this, w](int) { onWidgetChanged(w); });
     }
-
     else if (auto* chk = qobject_cast<QCheckBox*>(w)) {
-        connect(chk, &QCheckBox::toggled,
-                this, [this, w](bool) {
-                    onWidgetChanged(w);
-                });
+        connect(chk, &QCheckBox::toggled, this, [this, w](bool) { onWidgetChanged(w); });
     }
     else if (auto* le = qobject_cast<QLineEdit*>(w)) {
-        connect(le, &QLineEdit::editingFinished,
-                this, [this, w]() {
-                    onWidgetChanged(w);
-                });
+        connect(le, &QLineEdit::editingFinished, this, [this, w]() { onWidgetChanged(w); });
     }
     else if (auto* btn = qobject_cast<QPushButton*>(w)) {
-        if (btn->isCheckable()) {
-            connect(btn, &QPushButton::toggled, this, [this, w](bool) {
-                onWidgetChanged(w);
-            });
-        }
+        if (btn->isCheckable())
+            connect(btn, &QPushButton::toggled, this, [this, w](bool) { onWidgetChanged(w); });
     }
 }
 
@@ -197,86 +183,63 @@ void MainWindow::dispatchCMD(QString line)
         return;
     log(" >> ");
     log(line);
-    QStringList parts = line.split(' ', Qt::SkipEmptyParts);
     QString cmd = line;
-        if (cmd.contains("init "))
+    if (cmd.contains("init "))
+    {
+        bool status = false;
+        if (cmd.contains("DM160"))
         {
-            bool status = false;
-
-            if (cmd.contains("DM160"))
-            {
-                HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
-                status = deviceManager->load("DM160", "COM0", hwndDM160);
-
-            }
-            else if (cmd.contains("MS7504"))
-            {
-                HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
-                status = deviceManager->load("MS7504", "COM0", hwndMS7504);
-            }
-            log(QString("\n init: ") + (status ? "true" : "false"));
-
+            HWND hwndDM160 = reinterpret_cast<HWND>(ui->dock_DM160->winId());
+            status = deviceManager->load("DM160", "COM0", hwndDM160);
         }
-         if (cmd.contains("initccd"))
+        else if (cmd.contains("MS7504"))
         {
-            qDebug() << "Start Camera Init: ";
-            bool status = false;
-            status = deviceManager->initCCD();
-            qDebug() << "Init Camera: " << status;
+            HWND hwndMS7504 = reinterpret_cast<HWND>(ui->dock_MS7504->winId());
+            status = deviceManager->load("MS7504", "COM0", hwndMS7504);
         }
-
-        else if (cmd.contains("freedevice"))
-        {
-            deviceManager->freeAllDevices();
-        }
-        else if (cmd.contains("infodm160"))
-        {
-            deviceManager->setCurrWL("dm160",1);
-        }
-        else if (cmd.contains("infoms7504"))
-        {
-            deviceManager->setCurrWL("ms7504",1);
-        }
-        else if (cmd.contains("show"))
-        {
-            deviceManager->showWindow();
-        }
-        else if (cmd.contains("ccdframe"))
-         {
-             deviceManager->readFrame();
-
-
-             QVector<double> x(1024), y(1024);
-                 for (int i = 0; i < 1024; ++i) {
-                     x[i] = i + 1;                      // пиксели 1…1024
-                     y[i] = static_cast<double>(deviceManager->ccdBuffer[i]);
-                 }
-
-                 spectrumView->setLayer("Live", x, y);
-         }
-        else
-        {
-            qDebug() <<"Unknown command. Try: init or initccd of else";
-        }
+        log(QString("\n init: ") + (status ? "true" : "false"));
+    }
+    else if (cmd.contains("initccd"))
+    {
+        qDebug() << "Start Camera Init";
+        deviceManager->initCCD();
+    }
+    else if (cmd.contains("freedevice"))
+    {
+        deviceManager->freeAllDevices();
+    }
+    else if (cmd.contains("infodm160"))
+    {
+        deviceManager->setCurrWL("dm160", 1);
+    }
+    else if (cmd.contains("infoms7504"))
+    {
+        deviceManager->setCurrWL("ms7504", 1);
+    }
+    else if (cmd.contains("show"))
+    {
+        deviceManager->showWindow();
+    }
+    else if (cmd.contains("ccdframe"))
+    {
+        deviceManager->readFrame();
+        // frame will arrive via frameReady signal
+    }
+    else
+    {
+        qDebug() << "Unknown command";
+    }
 }
 
 bool MainWindow::loadAll()
 {
-    //TODO: add error hadler
-    bool status = false;
-    //========= INIT DETECTOR =========//
     qDebug() << "Start Detector Init.";
-    status = deviceManager->initCCD();
-    qDebug() << "Result:" << status;
+    deviceManager->initCCD();
 
-    //========= INIT SPECTRAL DEVICE =========//
-    //Handler MainWindow
-    qDebug() << "Start init spectral devices." << status;
     HWND hwnd = reinterpret_cast<HWND>(this->winId());
-    status = deviceManager->load("DM160", "COM5", hwnd);
-    status = deviceManager->load("MS7504", "COM6", hwnd);
+    bool status = deviceManager->load("DM160", "COM5", hwnd);
+    status = deviceManager->load("MS7504", "COM6", hwnd) && status;
     qDebug() << "Result: " << status;
-
     return status;
 }
 
@@ -321,7 +284,6 @@ void MainWindow::onDeviceStateChanged(const QString& deviceName, const QVariantM
 
 void MainWindow::on_startButton_clicked()
 {
-
 }
 
 void MainWindow::appendLog(const QString &str)
@@ -375,8 +337,6 @@ void MainWindow::init_clicked()
     }
     else if (prefix == "CCD1")
         deviceManager->initCCD();
-    else
-        return;
 }
 
 void MainWindow::read_clicked()
@@ -399,10 +359,9 @@ void MainWindow::read_clicked()
     deviceManager->read(deviceName);
 }
 
-
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    delete m_logWindow;          // принудительно уничтожаем лог
+    delete m_logWindow;
     m_logWindow = nullptr;
-    event->accept();             // разрешаем закрытие главного окна
+    event->accept();
 }
