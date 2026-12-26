@@ -27,6 +27,12 @@ public:
     bool readFrame(uint16_t *ccdBuffer);
     QVariantMap readCCDParam();
 
+    // High-level setters (log + error handling)
+    bool setGain(double value);
+    bool setOffset(double value);
+    bool setCooling(bool on, int temperatureC = 0);
+    bool setParameters(const TPSICameraParamsV2& params);
+
 signals:
     void logStr(const QString &str);
 
@@ -87,6 +93,11 @@ private:
 
         log(QString("%1 → FAIL (%2)").arg(context, details));
     }
+
+    // Low-level connection guard (ICMP, short timeout). Call before any network ABI function.
+    bool ensureConnected(const char* op = nullptr);
+
+    static bool isHostReachable(const QString& ip, int timeoutMs = 800);
 
     // ===== ABI function types =====
     using InitFn                 = bool     (__stdcall *)(const char* ipAddress);
@@ -227,6 +238,7 @@ private:
 
     DllResolve m_loader;
     bool m_opened = false;
+    QString m_ipAddress;
 
     TPSICameraInfoV2* camInfo = nullptr;
     TPSIControllerInfoV2* mcuInfo = nullptr;
