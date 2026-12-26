@@ -306,12 +306,14 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
                  .arg(lNumGrating).arg(nameOk).arg(QString::fromLocal8Bit(turretName)));
     }
 
-    // 2. Wavelength. Try panel mask first, then raw index if result is 0.
-    if (GetWaveLength && lNumGrating >= 1 && lNumGrating <= 4) {
+    // 2. Wavelength. Index 0 is valid (first grating).
+    if (GetWaveLength && lNumGrating >= 0 && lNumGrating <= 4) {
         const long panel = gratingPanelFromTurretPos(lNumGrating);
         bool ok = GetWaveLength(panel, &slLengthWave);
-        step(QString("GetWaveLength(panel=%1) ok=%2 WL=%3").arg(panel).arg(ok).arg(slLengthWave));
+        step(QString("GetWaveLength(panel=%1 for index=%2) ok=%3 WL=%4")
+                 .arg(panel).arg(lNumGrating).arg(ok).arg(slLengthWave));
 
+        // If panel gave 0, also try the raw index (in case DLL wants 0..3 or 1..4 directly)
         if (!ok || slLengthWave == 0.0f) {
             float alt = 0.0f;
             ok = GetWaveLength(lNumGrating, &alt);

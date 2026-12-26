@@ -53,13 +53,15 @@ private:
         return static_cast<long>(guiIndex >= 0 ? guiIndex + 1 : 1);
     }
 
-    // Map 1-based turret position (1..4) to the panel mask expected by Get/SetWaveLength.
+    // Map turret position to the panel mask expected by Get/SetWaveLength.
+    // Accepts both 0-based (0..3) and 1-based (1..4).
     static long gratingPanelFromTurretPos(long turretPos) {
         switch (turretPos) {
-        case 1: return PANEL_GRATING1;   // 1
-        case 2: return PANEL_GRATING2;   // 2
-        case 3: return PANEL_GRATING3;   // 4
-        case 4: return PANEL_GRATING4;   // 8
+        case 0: return PANEL_GRATING1;   // 0-based first
+        case 1: return PANEL_GRATING1;   // 1-based first  (or 0-based second — resolved by caller)
+        case 2: return PANEL_GRATING2;
+        case 3: return PANEL_GRATING3;
+        case 4: return PANEL_GRATING4;
         default: return PANEL_GRATING1;
         }
     }
