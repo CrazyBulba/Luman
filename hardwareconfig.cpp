@@ -53,8 +53,20 @@ bool HardwareConfig::load(const QString& path)
         for (int i = 1; i <= gCount; ++i) {
             const QString key = QStringLiteral("Grating%1").arg(i);
             QString label = ini.value(key).toString().trimmed();
+
+            // Optional separate fields: Grating1Lines=1200 / Grating1Blaze=500
+            if (label.isEmpty()) {
+                const QString lines = ini.value(QStringLiteral("Grating%1Lines").arg(i)).toString().trimmed();
+                const QString blaze = ini.value(QStringLiteral("Grating%1Blaze").arg(i)).toString().trimmed();
+                if (!lines.isEmpty() && !blaze.isEmpty())
+                    label = QStringLiteral("%1/%2").arg(lines, blaze);
+                else if (!lines.isEmpty())
+                    label = lines;
+            }
+
             if (label.isEmpty())
                 label = QStringLiteral("Grating %1").arg(i);
+
             cfg.gratings << label;
         }
 
@@ -90,6 +102,11 @@ bool HardwareConfig::load(const QString& path)
 
     m_loaded = true;
     qDebug() << "HardwareConfig loaded from" << path << "devices:" << m_devices.keys();
+    for (auto it = m_devices.constBegin(); it != m_devices.constEnd(); ++it) {
+        qDebug() << "  " << it.key()
+                 << "gratings:" << it.value().gratings
+                 << "filters:" << it.value().filters;
+    }
     return true;
 }
 

@@ -1,11 +1,12 @@
 ; Hardware configuration for Luman
 ; Place a copy of this file next to the executable as hardware.ini
 ; Indices are 1-based and match the order expected by the instrument.
+; Grating labels: lines/blaze, e.g. 1200/500
 
 [DM160]
 GratingCount=2
-Grating1=1200 l/mm, blaze 280 nm
-Grating2=1200 l/mm, blaze 280 nm
+Grating1=1200/280
+Grating2=1200/280
 FilterCount=3
 Filter1=0-390 nm
 Filter2=390-630 nm
@@ -14,10 +15,10 @@ ExitMirrorCount=0
 
 [MS7504]
 GratingCount=4
-Grating1=2400 l/mm, blaze 270 nm
-Grating2=1200 l/mm, blaze 750 nm
-Grating3=1200 l/mm, blaze 500 nm
-Grating4=400 l/mm, blaze 1200 nm
+Grating1=2400/270
+Grating2=1200/750
+Grating3=1200/500
+Grating4=400/1200
 FilterCount=8
 Filter1=Open / 0-360 nm
 Filter2=360-650 nm
