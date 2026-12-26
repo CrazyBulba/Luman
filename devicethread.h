@@ -6,6 +6,7 @@
 #include <QQueue>
 #include <QMutex>
 #include <QAtomicInt>
+#include <windows.h>
 #include "devicecommand.h"
 
 class DevCtrl;
@@ -15,6 +16,9 @@ class CCD_HS101;
  * Lives in its own QThread (normal event loop).
  * Owns the device object and a priority command queue.
  * Commands are processed via queued processNext() so the event loop stays alive.
+ *
+ * loadFromCallerThread() is an exception: it must be called from the GUI thread
+ * so that DevCtrl.dll InitDeviceEx2 runs in the thread that owns the window.
  */
 class DeviceThread : public QObject
 {
@@ -29,6 +33,9 @@ public:
     void stop();
 
     void enqueue(const DeviceCommand& cmd);
+
+    // Call from GUI thread only. Performs DevCtrl::loadDevice in the calling thread.
+    bool loadFromCallerThread(const QString& comPort, HWND hwnd);
 
     DevCtrl* mono() const { return m_mono; }
     CCD_HS101* ccd() const { return m_ccd; }
@@ -55,7 +62,8 @@ private:
     QMutex m_mutex;
     QAtomicInt m_stop{0};
     QAtomicInt m_abortFlag{0};
-    QAtomicInt m_processing{0};   // prevents redundant queued invocations
+    QAtomicInt m_processing{0};
+    QAtomicInt m_ready{0};          // device object created
 
     DevCtrl* m_mono = nullptr;
     CCD_HS101* m_ccd = nullptr;
