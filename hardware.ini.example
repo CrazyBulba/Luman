@@ -1,0 +1,32 @@
+; Hardware configuration for Luman
+; Place a copy of this file next to the executable as hardware.ini
+; Indices are 1-based and match the order expected by the instrument.
+
+[DM160]
+GratingCount=2
+Grating1=1200 l/mm, blaze 280 nm
+Grating2=1200 l/mm, blaze 280 nm
+FilterCount=3
+Filter1=0-390 nm
+Filter2=390-630 nm
+Filter3=630-1120 nm
+ExitMirrorCount=0
+
+[MS7504]
+GratingCount=4
+Grating1=2400 l/mm, blaze 270 nm
+Grating2=1200 l/mm, blaze 750 nm
+Grating3=1200 l/mm, blaze 500 nm
+Grating4=400 l/mm, blaze 1200 nm
+FilterCount=8
+Filter1=Open / 0-360 nm
+Filter2=360-650 nm
+Filter3=650-1160 nm
+Filter4=1160-1700 nm
+Filter5=Pos 5
+Filter6=Pos 6
+Filter7=Pos 7
+Filter8=Pos 8
+ExitMirrorCount=2
+ExitMirror1=Exit 1 (Slit S2)
+ExitMirror2=Exit 2 (CCD)

@@ -19,6 +19,7 @@ SOURCES += \
     devctrl/devctrl.cpp \
     devicethread.cpp \
     devicestate.cpp \
+    hardwareconfig.cpp \
     logwindow.cpp \
     main.cpp \
     mainwindow.cpp \
@@ -40,6 +41,7 @@ HEADERS += \
     devicethread.h \
     devicestate.h \
     dllresolve.h \
+    hardwareconfig.h \
     logwindow.h \
     mainwindow.h \
     measengine.h \
@@ -65,5 +67,6 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 DISTFILES += \
     Resources/DesignText.txt \
+    hardware.ini.example \
     test/MockDevCtrlDll.h \
     test/MockDevCtrlDll.cpp

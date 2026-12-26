@@ -5,6 +5,11 @@
 #include "spectraldevices.h"
 #include "QList"
 #include "logwindow.h"
+#include "hardwareconfig.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QMessageBox>
 
 #define log(msg) appendLog(QString(msg))
 
@@ -39,16 +44,78 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(deviceState, &DeviceState::deviceChanged, this, &MainWindow::onDeviceStateChanged);
 
+    // Load hardware configuration (positions of filters, gratings, mirrors)
+    const QString hwPath = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("hardware.ini"));
+    const bool hwOk = HardwareConfig::instance().load(hwPath);
+
+    if (!hwOk) {
+        appendLog(QStringLiteral("ERROR: %1").arg(HardwareConfig::instance().errorString()));
+        QMessageBox::critical(this, QStringLiteral("Hardware configuration"),
+                              QStringLiteral("Cannot load hardware configuration:\n%1\n\nInstrument controls are disabled.")
+                              .arg(HardwareConfig::instance().errorString()));
+        blockInstrumentInterface();
+    } else {
+        appendLog(QStringLiteral("Hardware config loaded: %1").arg(hwPath));
+        applyHardwareConfigToWidgets();
+    }
+
     parseWidgetSignals();
 
     // Viewer
     spectrumView = new SpectrumView(this);
     ui->spectrViewer->addWidget(spectrumView);
 
-    // GUI
-    if (auto *view = qobject_cast<QListView*>(ui->DM_CFG_FLTR->view()))
+    // GUI fallback (only if config loaded; otherwise already blocked)
+    if (hwOk) {
+        if (auto *view = qobject_cast<QListView*>(ui->DM_CFG_FLTR->view()))
             view->setRowHidden(0, true);
-    ui->DM_CFG_FLTR->setCurrentIndex(1);
+        if (ui->DM_CFG_FLTR->count() > 1)
+            ui->DM_CFG_FLTR->setCurrentIndex(1);
+    }
+}
+
+void MainWindow::blockInstrumentInterface()
+{
+    // Disable device docks and related controls so user cannot send commands
+    if (ui->dock_DM160)
+        ui->dock_DM160->setEnabled(false);
+    if (ui->dock_MS7504)
+        ui->dock_MS7504->setEnabled(false);
+
+    // Also disable any CCD dock if present (name may vary)
+    if (auto* ccdDock = findChild<QDockWidget*>(QStringLiteral("dock_CCD")))
+        ccdDock->setEnabled(false);
+    if (auto* ccdDock = findChild<QDockWidget*>(QStringLiteral("dock_HS101")))
+        ccdDock->setEnabled(false);
+
+    appendLog(QStringLiteral("Instrument interface blocked (no valid hardware.ini)"));
+}
+
+void MainWindow::applyHardwareConfigToWidgets()
+{
+    auto& hw = HardwareConfig::instance();
+
+    auto fillCombo = [](QComboBox* cb, const QStringList& items) {
+        if (!cb || items.isEmpty())
+            return;
+        cb->clear();
+        cb->addItems(items);
+        cb->setCurrentIndex(0);
+    };
+
+    // DM160
+    fillCombo(ui->DM_CFG_GR,   hw.gratings(QStringLiteral("DM160")));
+    fillCombo(ui->DM_CFG_FLTR, hw.filters(QStringLiteral("DM160")));
+
+    // MS7504
+    // Note: grating combobox in UI is named M_CFG_GR (legacy)
+    if (auto* msGr = findChild<QComboBox*>(QStringLiteral("M_CFG_GR")))
+        fillCombo(msGr, hw.gratings(QStringLiteral("MS7504")));
+    else if (auto* msGr2 = findChild<QComboBox*>(QStringLiteral("MS_CFG_GR")))
+        fillCombo(msGr2, hw.gratings(QStringLiteral("MS7504")));
+
+    fillCombo(ui->MS_CFG_FLTR,    hw.filters(QStringLiteral("MS7504")));
+    fillCombo(ui->MS_CFG_CURREXIT, hw.exitMirrors(QStringLiteral("MS7504")));
 }
 
 MainWindow::~MainWindow()
@@ -136,7 +203,7 @@ void MainWindow::onWidgetChanged(QWidget* w)
     QString device;
     if (prefix == "DM")
         device = "DM160";
-    else if (prefix == "MS")
+    else if (prefix == "MS" || prefix == "M")
         device = "MS7504";
     else if (prefix == "CCD1")
         device = "HS101";

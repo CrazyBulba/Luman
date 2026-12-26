@@ -43,6 +43,8 @@ private:
     void connectWidget(QWidget* w);
     QVariant widgetValue(QWidget* w);
 
+    void blockInstrumentInterface();
+    void applyHardwareConfigToWidgets();
 
 private slots:
     void showLogWindow();
