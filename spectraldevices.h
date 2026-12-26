@@ -5,6 +5,7 @@
 #include <QString>
 #include <QVariantMap>
 #include <QVector>
+#include <windows.h>
 #include "devicestate.h"
 #include "devicethread.h"
 
@@ -25,6 +26,17 @@ public:
 
     void startThreads();
     void stopThreads();
+
+    // --- Compatibility wrappers (old API, now enqueue or stub) ---
+    bool load(const QString& deviceName, const QString& comPort, HWND hwnd);
+    bool freeAllDevices();
+    bool readAllDevices();
+    void readFrame();
+    bool setCurrWL(const QString& device, int wl);
+    void showWindow();
+
+    // Temporary buffer for old GUI path; prefer frameReady signal
+    uint16_t ccdBuffer[1024] = {};
 
 public slots:
     void setAll(const QString& device);
