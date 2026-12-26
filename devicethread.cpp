@@ -1,6 +1,7 @@
 #include "devicethread.h"
 #include "devctrl/devctrl.h"
 #include "ccd/ccd_hs101.h"
+#include "comportindex.h"
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QMetaObject>
@@ -43,7 +44,6 @@ bool DeviceThread::loadFromCallerThread(const QString& comPort, HWND hwnd)
         return false;
     }
 
-    // Wait until the device object has been created in its thread
     for (int i = 0; i < 50 && !m_ready.loadAcquire(); ++i)
         QThread::msleep(20);
 
@@ -53,21 +53,23 @@ bool DeviceThread::loadFromCallerThread(const QString& comPort, HWND hwnd)
         return false;
     }
 
-    QString portStr = comPort;
-    bool ok = false;
-    uint port = portStr.remove("COM", Qt::CaseInsensitive).toUInt(&ok);
-    if (!ok || port > 255)
+    // DevCtrl wants the 1-based ordinal in the SetupAPI device list, not the number from "COMx"
+    const int ordinal = ComPortIndex::indexOf(comPort);
+    if (ordinal <= 0 || ordinal > 255)
     {
-        emit error(QString("Invalid COM port: %1").arg(comPort));
+        const QStringList ports = ComPortIndex::enumerate();
+        emit error(QString("COM port %1 not found in system list: [%2]")
+                   .arg(comPort, ports.join(", ")));
         return false;
     }
 
-    // Direct call: runs in the caller's (GUI) thread so DevCtrl.dll InitDeviceEx2 succeeds
-    emit logMessage(QString("Loading %1 on COM%2 from GUI thread").arg(m_deviceName).arg(port));
-    const bool success = m_mono->loadDevice(hwnd, static_cast<uint8_t>(port), m_deviceName, true);
+    emit logMessage(QString("Loading %1: %2 → ordinal %3")
+                    .arg(m_deviceName, comPort).arg(ordinal));
+
+    const bool success = m_mono->loadDevice(hwnd, static_cast<uint8_t>(ordinal), m_deviceName, true);
     emit logMessage(success
-                    ? QString("%1 loaded").arg(m_deviceName)
-                    : QString("%1 load failed").arg(m_deviceName));
+                    ? QString("%1 loaded (ordinal %2)").arg(m_deviceName).arg(ordinal)
+                    : QString("%1 load failed (ordinal %2)").arg(m_deviceName).arg(ordinal));
     return success;
 }
 
@@ -164,7 +166,6 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         switch (cmd.type)
         {
         case DeviceCommand::Type::Load:
-            // Load is performed via loadFromCallerThread from the GUI thread.
             emit logMessage("Load command ignored in device thread (use loadFromCallerThread)");
             return true;
 
