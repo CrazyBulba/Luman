@@ -20,7 +20,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     deviceManager = new SpectralDevices;
     deviceState = new DeviceState;
-    m_logWindow = new LogWindow;
+    m_logWindow = new LogWindow(this);
 
     deviceManager->setDeviceSettings(deviceState);
     deviceManager->startThreads();
@@ -415,7 +415,5 @@ void MainWindow::read_clicked()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    delete m_logWindow;
-    m_logWindow = nullptr;
     event->accept();
 }
