@@ -34,9 +34,18 @@ long __stdcall psiccd2_GetDevCount(long* devCount)
     return 0;
 }
 
-long __stdcall psiccd2_OpenDevice(long, void*, void*)
+long __stdcall psiccd2_OpenDevice(long, void* ctrl, void* cam)
 {
     qDebug() << "[MOCK CCD] OpenDevice";
+    // Minimal fill so callers reading width/height don't see garbage.
+    // Layout matches TPSICameraInfoV2 / TPSIControllerInfoV2 (packed).
+    if (ctrl) std::memset(ctrl, 0, 88);
+    if (cam) {
+        std::memset(cam, 0, 128);
+        auto* p = static_cast<uint16_t*>(cam);
+        p[0] = 1024; // wWidth
+        p[1] = 1;    // wHeight (line sensor style)
+    }
     return g_deviceId;
 }
 
@@ -99,6 +108,28 @@ long __stdcall psiccd2_SetCoolingOff(long)
 {
     g_cooling = false;
     qDebug() << "[MOCK CCD] Cooling OFF";
+    return 0;
+}
+
+long __stdcall psiccd2_GetCameraState(long, void* state, void*)
+{
+    if (state) std::memset(state, 0, 64);
+    qDebug() << "[MOCK CCD] GetCameraState";
+    return 0;
+}
+
+long __stdcall psiccd2_GetRegions(long, long* regCount, void* regions)
+{
+    if (regCount) *regCount = 1;
+    if (regions) std::memset(regions, 0, 64);
+    qDebug() << "[MOCK CCD] GetRegions";
+    return 0;
+}
+
+long __stdcall psiccd2_SetAcqMode(long, long* frames, long* mode)
+{
+    qDebug() << "[MOCK CCD] SetAcqMode frames=" << (frames ? *frames : -1)
+             << "mode=" << (mode ? *mode : -1);
     return 0;
 }
 

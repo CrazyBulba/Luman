@@ -22,6 +22,10 @@ __declspec(dllexport) long __stdcall psiccd2_GetOffset(long id, double* value);
 __declspec(dllexport) long __stdcall psiccd2_SetCoolingOn(long id, long temp);
 __declspec(dllexport) long __stdcall psiccd2_SetCoolingOff(long id);
 
+__declspec(dllexport) long __stdcall psiccd2_GetCameraState(long id, void* cameraState, void* extra);
+__declspec(dllexport) long __stdcall psiccd2_GetRegions(long id, long* regCount, void* regions);
+__declspec(dllexport) long __stdcall psiccd2_SetAcqMode(long id, long* framesToRead, long* mode);
+
 __declspec(dllexport) long __stdcall psiccd2_StartWaitMeasure(long id, long* framesToRead, long* frameSize);
 __declspec(dllexport) long __stdcall psiccd2_GetData(long id, long frame, long region, uint16_t bits, void** data);
 __declspec(dllexport) long __stdcall psiccd2_AbortScan(long id);

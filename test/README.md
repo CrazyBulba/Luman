@@ -12,12 +12,11 @@ make
 Получишь `MockDevctrl.dll`. Подставляй её вместо настоящей `Devctrl_*.dll`.
 
 ## MockPsiCcd
-Имитирует основные функции `psi_ccd2.dll`:
-- `psiccd2_Init` / `Init`
-- `psiccd2_OpenDevice`
-- `psiccd2_GetData` — возвращает фейковый кадр 1024 пикселя
-- Gain / Offset / Cooling
-- StartWaitMeasure, AbortScan и т.д.
+Имитирует `psi_ccd2.dll`. Есть все **required** символы текущего `CCD_HS101::loadDll`:
+- `psiccd2_Init`, `GetDevCount`, `OpenDevice`, `CloseDevice`
+- `GetCameraState`, `GetParameters`, `GetGain`, `GetOffset`, `GetRegions`
+- `SetAcqMode`, `StartWaitMeasure`, `GetData` (фейковый кадр 1024 px)
+- Gain / Offset / Cooling, AbortScan
 
 Сборка:
 ```
