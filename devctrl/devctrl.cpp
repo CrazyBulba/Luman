@@ -286,7 +286,7 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
 {
     QVariantMap cfg;
     long filtrNum = 0;
-    long lNumGrating = 0;
+    long lNumGrating = 0;   // 1-based turret position
     long mirrorPos = 0;
     float slLengthWave = 0.0f;
     float slWidth1 = 0.0f;
@@ -294,22 +294,18 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     uint8_t filterMode = 0;
     uint8_t shutterState = 0;
 
+    // 1. Which grating is currently in the turret?
     if (GetTurretPos)
         sehCall_GetLong(GetTurretPos, PANEL_TURRET1, &lNumGrating);
-    log(QString("Read: turretPos=%1").arg(lNumGrating));
 
-    if (GetWaveLength) {
+    // 2. Wavelength for that specific grating (docs: GetWaveLength takes PANEL_GRATING1..4)
+    if (GetWaveLength && lNumGrating >= 1 && lNumGrating <= 4) {
         const long panel = gratingPanelFromTurretPos(lNumGrating);
-        // Try panel mask first (same convention as setWL). If the DLL rejects
-        // or crashes on it, fall back to the raw turret index.
-        bool got = sehCall_GetWL(GetWaveLength, panel, &slLengthWave);
-        if (!got || slLengthWave == 0.0f) {
-            float alt = 0.0f;
-            if (sehCall_GetWL(GetWaveLength, lNumGrating, &alt) && alt != 0.0f)
-                slLengthWave = alt;
-        }
+        sehCall_GetWL(GetWaveLength, panel, &slLengthWave);
+        log(QString("Read: turretPos=%1 panel=%2 WL=%3").arg(lNumGrating).arg(panel).arg(slLengthWave));
+    } else {
+        log(QString("Read: turretPos=%1 (no WL query)").arg(lNumGrating));
     }
-    log(QString("Read: WL=%1").arg(slLengthWave));
 
     if (GetFilter)
         sehCall_GetLong(GetFilter, PANEL_FILTER1, &filtrNum);
