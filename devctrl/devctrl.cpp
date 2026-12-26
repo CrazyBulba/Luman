@@ -274,7 +274,7 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
 {
     QVariantMap cfg;
     long filtrNum = 0;
-    long lNumGrating = 0;   // grating index from GetTurretPosName
+    long lNumGrating = 0;
     long mirrorPos = 0;
     float slLengthWave = 0.0f;
     float slWidth1 = 0.0f;
@@ -288,54 +288,56 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
         fileLog(s);
     };
 
-    step(QStringLiteral("Read: start"));
+    step(QStringLiteral("--- Read start ---"));
 
-    // Grating index comes from GetTurretPosName (out parameter).
-    step(QStringLiteral("Read: calling GetTurretPosName"));
-    if (GetTurretPosName) {
-        const bool ok = GetTurretPosName(PANEL_TURRET1, &lNumGrating, turretName);
-        step(QString("Read: GetTurretPosName ok=%1 index=%2 name='%3'")
-                 .arg(ok).arg(lNumGrating).arg(QString::fromLocal8Bit(turretName)));
+    // 1. Current turret position (1-based grating index)
+    bool turretOk = false;
+    if (GetTurretPos) {
+        turretOk = GetTurretPos(PANEL_TURRET1, &lNumGrating);
+        step(QString("GetTurretPos ok=%1 index=%2").arg(turretOk).arg(lNumGrating));
     } else {
-        step(QStringLiteral("Read: GetTurretPosName not available, falling back to GetTurretPos"));
-        if (GetTurretPos)
-            GetTurretPos(PANEL_TURRET1, &lNumGrating);
-        step(QString("Read: GetTurretPos index=%1").arg(lNumGrating));
+        step(QStringLiteral("GetTurretPos not available"));
     }
 
-    // Wavelength for that grating. Docs: GetWaveLength takes PANEL_GRATING1..4.
+    // Name of that position (input = index)
+    if (GetTurretPosName && lNumGrating >= 1) {
+        const bool nameOk = GetTurretPosName(PANEL_TURRET1, lNumGrating, turretName);
+        step(QString("GetTurretPosName(pos=%1) ok=%2 name='%3'")
+                 .arg(lNumGrating).arg(nameOk).arg(QString::fromLocal8Bit(turretName)));
+    }
+
+    // 2. Wavelength. Try panel mask first, then raw index if result is 0.
     if (GetWaveLength && lNumGrating >= 1 && lNumGrating <= 4) {
         const long panel = gratingPanelFromTurretPos(lNumGrating);
-        step(QString("Read: calling GetWaveLength(panel=%1)").arg(panel));
-        const bool ok = GetWaveLength(panel, &slLengthWave);
-        step(QString("Read: GetWaveLength ok=%1 WL=%2").arg(ok).arg(slLengthWave));
+        bool ok = GetWaveLength(panel, &slLengthWave);
+        step(QString("GetWaveLength(panel=%1) ok=%2 WL=%3").arg(panel).arg(ok).arg(slLengthWave));
+
+        if (!ok || slLengthWave == 0.0f) {
+            float alt = 0.0f;
+            ok = GetWaveLength(lNumGrating, &alt);
+            step(QString("GetWaveLength(raw=%1) ok=%2 WL=%3").arg(lNumGrating).arg(ok).arg(alt));
+            if (ok && alt != 0.0f)
+                slLengthWave = alt;
+        }
     } else {
-        step(QString("Read: skip GetWaveLength (index=%1)").arg(lNumGrating));
+        step(QString("skip GetWaveLength (index=%1)").arg(lNumGrating));
     }
 
-    step(QStringLiteral("Read: calling GetFilter"));
     if (GetFilter)
         GetFilter(PANEL_FILTER1, &filtrNum);
-    step(QString("Read: filter=%1").arg(filtrNum));
+    step(QString("GetFilter = %1").arg(filtrNum));
 
-    step(QStringLiteral("Read: calling GetFilterControlState"));
     if (GetFilterControlState)
         filterMode = GetFilterControlState(PANEL_FILTER1);
-
-    step(QStringLiteral("Read: calling GetShutterState"));
     if (GetShutterState)
         shutterState = GetShutterState(PANEL_SHUTTER1);
-
-    step(QStringLiteral("Read: calling GetSlitWidth"));
     if (GetSlitWidth) {
         GetSlitWidth(PANEL_SLIT1, &slWidth1);
         GetSlitWidth(PANEL_SLIT2, &slWidth2);
     }
-
-    step(QStringLiteral("Read: calling GetMirrorPos"));
     if (GetMirrorPos)
         GetMirrorPos(PANEL_MIRROR1, &mirrorPos);
-    step(QString("Read: mirror=%1").arg(mirrorPos));
+    step(QString("GetMirrorPos = %1").arg(mirrorPos));
 
     cfg["WL"]        = slLengthWave;
     cfg["GR"]        = toZeroBased(lNumGrating);
@@ -348,7 +350,7 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     cfg["SLIT2"]     = slWidth2;
     cfg["CURREXIT"]  = toZeroBased(mirrorPos);
 
-    step(QStringLiteral("Read: done"));
+    step(QString("Read done: WL=%1 GR=%2").arg(slLengthWave).arg(lNumGrating));
     return cfg;
 }
 

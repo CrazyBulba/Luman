@@ -142,7 +142,7 @@ private:
 
     using SetTurretFn               = bool (__stdcall *)(long, long);
     using GetTurretPosFn            = bool (__stdcall *)(long, long*);
-    using GetTurretPosNameFn        = bool (__stdcall *)(long, long*, char*);  // panel, out index, out name
+    using GetTurretPosNameFn        = bool (__stdcall *)(long, long, char*);
     using GetCurGratingParamFn      = bool (__stdcall *)(long, int*, int*);
     using GetCurGratingParamExFn    = bool (__stdcall *)(int, int*, int*);
     using GetGratingsCountFn        = int (__stdcall *)(long);
