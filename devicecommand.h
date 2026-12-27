@@ -27,6 +27,14 @@ struct CcdTimeouts {
 };
 inline CcdTimeouts ccdTimeouts;
 
+// Background health probe, run only while a device is Ready. Values in ms.
+// Placeholders: to be replaced with values loaded from hardware.ini.
+struct PollConfig {
+    int intervalMs = 3000;
+    int timeoutMs = 3000;
+};
+inline PollConfig pollConfig;
+
 /**
  * Command for a device thread (DM160 / MS7504 / CCD).
  *
@@ -45,6 +53,7 @@ struct DeviceCommand
         Acquire,
         Init,
         ReadDispersion,
+        Poll,
         Free,
         Custom
     };

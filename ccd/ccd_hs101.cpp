@@ -442,6 +442,35 @@ QVariantMap CCD_HS101::readCCDParam()
     return s;
 }
 
+bool CCD_HS101::readCameraState(QVariantMap& telemetry)
+{
+    if (!ensureConnected("readCameraState"))
+        return false;
+    if (!GetCameraState || !camState || !motorState || !lampState)
+        return false;
+
+    const long res = GetCameraState(deviceId, camState,
+                                    reinterpret_cast<TMotorsState*>(motorState),
+                                    &currLampCount,
+                                    reinterpret_cast<TPSILampsState*>(lampState));
+    if (res != PSI_ACK_NO_ERROR)
+    {
+        logError("GetCameraState", res);
+        m_opened = false;
+        return false;
+    }
+
+    telemetry["CURRTEMP"]    = camState->lSensor1Temp;
+    telemetry["Sensor1Temp"] = camState->lSensor1Temp;
+    telemetry["Sensor2Temp"] = camState->lSensor2Temp;
+    telemetry["Sensor3Temp"] = camState->lSensor3Temp;
+    telemetry["Fan1State"]   = camState->wFan1State;
+    telemetry["Fan2State"]   = camState->wFan2State;
+    telemetry["Fan3State"]   = camState->wFan3State;
+    telemetry["Overheat"]    = camState->wOverheat;
+    return true;
+}
+
 bool CCD_HS101::setGain(double value)
 {
     if (!ensureConnected("setGain"))

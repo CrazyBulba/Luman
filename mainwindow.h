@@ -58,6 +58,7 @@ private slots:
     void read_clicked();
     void onDeviceStateChanged(const QString& deviceName, const QVariantMap& settings);
     void onDeviceStatusChanged(const QString& device, DeviceStatus status);
+    void onTelemetry(const QString& device, const QVariantMap& values);
     void onScanStarted();
     void onScanStopped();
     void onSpectrumFrameReady(const QVector<double>& wavelength, const QVector<double>& intensity);
@@ -76,6 +77,8 @@ private:
     QThread* m_measThread = nullptr;
     MeasEngine* m_measEngine = nullptr;
     bool m_scanRunning = false;
+    bool m_overheatWarned = false;
+    bool m_wlWarned = false;
     QVector<double> m_panoramaX;
     QVector<double> m_panoramaY;
 

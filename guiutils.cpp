@@ -9,6 +9,7 @@ QString lampStyle(DeviceStatus status)
     case DeviceStatus::Ready:   return QStringLiteral("background-color: #2ecc71; border-radius: 8px;");
     case DeviceStatus::Busy:    return QStringLiteral("background-color: #f1c40f; border-radius: 8px;");
     case DeviceStatus::Hung:    return QStringLiteral("background-color: #e74c3c; border-radius: 8px;");
+    case DeviceStatus::Lost:    return QStringLiteral("background-color: #e67e22; border-radius: 8px;");
     }
     return QString();
 }
@@ -20,6 +21,7 @@ QString lampTooltip(DeviceStatus status)
     case DeviceStatus::Ready:   return QStringLiteral("Ready");
     case DeviceStatus::Busy:    return QStringLiteral("Busy");
     case DeviceStatus::Hung:    return QStringLiteral("Not responding, run init");
+    case DeviceStatus::Lost:    return QStringLiteral("Connection lost, check the cable, then run init");
     }
     return QString();
 }

@@ -21,6 +21,7 @@ SpectralDevices::SpectralDevices(QObject *parent)
         connect(t, &DeviceThread::logMessage,      this, &SpectralDevices::onDeviceLog);
         connect(t, &DeviceThread::error,           this, &SpectralDevices::onDeviceError);
         connect(t, &DeviceThread::deviceHung,      this, &SpectralDevices::deviceHung);
+        connect(t, &DeviceThread::telemetry,       this, &SpectralDevices::telemetry);
     };
 
     connectThread(m_dm160);

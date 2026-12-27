@@ -23,6 +23,7 @@ QString statusText(DeviceStatus s)
     case DeviceStatus::Ready:   return QStringLiteral("ready");
     case DeviceStatus::Busy:    return QStringLiteral("busy");
     case DeviceStatus::Hung:    return QStringLiteral("hung, run init");
+    case DeviceStatus::Lost:    return QStringLiteral("connection lost, run init");
     }
     return QStringLiteral("unknown");
 }

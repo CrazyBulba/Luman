@@ -26,6 +26,8 @@ public:
     bool isOpen() const { return m_opened; }
     bool readFrame(uint16_t *ccdBuffer);
     QVariantMap readCCDParam();
+    // Health probe (ping + GetCameraState). Fills telemetry only; does not touch settings.
+    bool readCameraState(QVariantMap& telemetry);
 
     // High-level setters (log + error handling)
     bool setGain(double value);

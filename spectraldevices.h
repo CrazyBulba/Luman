@@ -60,6 +60,7 @@ signals:
     void writeToLog(const QString& str);
     void error(const QString& message);
     void deviceHung(const QString& device, const QString& message);
+    void telemetry(const QString& device, const QVariantMap& values);
 
 private slots:
     void onCommandFinished(const QString& device, quint64 id, bool success, const QString& description);

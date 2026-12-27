@@ -389,6 +389,38 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
     return ok;
 }
 
+bool DevCtrl::checkConnection()
+{
+    if (!CheckConnection) {
+        log("ERROR checkConnection: CheckConnection not available");
+        return false;
+    }
+    return CheckConnection();
+}
+
+bool DevCtrl::getWaveLength(int grat, float* wavelength)
+{
+    if (!wavelength)
+        return false;
+    if (!GetWaveLength) {
+        log("ERROR getWaveLength: GetWaveLength not available");
+        return false;
+    }
+
+    float panel = 0;
+    switch (grat) {
+    case 0: panel = PANEL_GRATING1; break;
+    case 1: panel = PANEL_GRATING2; break;
+    case 2: panel = PANEL_GRATING3; break;
+    case 3: panel = PANEL_GRATING4; break;
+    default:
+        log(QString("ERROR getWaveLength: unknown grating index %1").arg(grat));
+        return false;
+    }
+
+    return GetWaveLength(panel, wavelength);
+}
+
 bool DevCtrl::getDispersion(int grat, float* nmPerPixel)
 {
     if (!nmPerPixel)

@@ -63,6 +63,7 @@ void DeviceThread::enqueue(const DeviceCommand& cmd)
         {
             m_queue.clear();
             m_abortFlag.storeRelease(1);
+            m_pollPending.storeRelease(0);
         }
 
         auto it = std::find_if(m_queue.begin(), m_queue.end(),
@@ -170,6 +171,70 @@ void DeviceThread::settleAfterAbort()
     m_abortedInit = false;
 }
 
+void DeviceThread::onPollTick()
+{
+    if (status() != DeviceStatus::Ready || m_hung || m_worker)
+        return;
+    if (!m_pollPending.testAndSetAcquire(0, 1))
+        return;
+
+    DeviceCommand poll;
+    poll.type = DeviceCommand::Type::Poll;
+    poll.priority = DeviceCommand::Priority::Low;
+    poll.device = m_deviceName;
+    poll.timeoutMs = pollConfig.timeoutMs;
+    poll.description = "poll";
+    enqueue(poll);
+}
+
+void DeviceThread::pollDevice()
+{
+    if (m_kind == Kind::CCD && m_ccd)
+    {
+        auto telem = std::make_shared<QVariantMap>();
+        const bool ok = runBlocking(
+            [ccd = m_ccd, telem] { return ccd->readCameraState(*telem); },
+            pollConfig.timeoutMs);
+        if (ok)
+        {
+            emit telemetry(m_deviceName, *telem);
+        }
+        else if (!m_hung && !m_worker)
+        {
+            emit logMessage(QString("%1: poll failed, connection lost").arg(m_deviceName));
+            setStatus(DeviceStatus::Lost);
+        }
+        return;
+    }
+
+    if (m_kind == Kind::Mono && m_mono)
+    {
+        const bool connected = runBlocking(
+            [mono = m_mono] { return mono->checkConnection(); },
+            pollConfig.timeoutMs);
+        if (!connected)
+        {
+            if (!m_hung && !m_worker)
+            {
+                emit logMessage(QString("%1: poll failed, connection lost").arg(m_deviceName));
+                setStatus(DeviceStatus::Lost);
+            }
+            return;
+        }
+
+        auto wl = std::make_shared<float>(0.0f);
+        const bool ok = runBlocking(
+            [mono = m_mono, wl] { return mono->getWaveLength(0, wl.get()); },
+            pollConfig.timeoutMs);
+        if (ok)
+        {
+            QVariantMap telem;
+            telem.insert("WL", static_cast<double>(*wl));
+            emit telemetry(m_deviceName, telem);
+        }
+    }
+}
+
 void DeviceThread::onThreadStarted()
 {
     if (m_kind == Kind::Mono)
@@ -177,11 +242,19 @@ void DeviceThread::onThreadStarted()
     else
         m_ccd = new CCD_HS101;
 
+    m_pollTimer = new QTimer(this);
+    m_pollTimer->setInterval(pollConfig.intervalMs);
+    connect(m_pollTimer, &QTimer::timeout, this, &DeviceThread::onPollTick);
+    m_pollTimer->start();
+
     emit logMessage(QString("DeviceThread %1 started").arg(m_deviceName));
 }
 
 void DeviceThread::onThreadFinished()
 {
+    if (m_pollTimer)
+        m_pollTimer->stop();
+
     if (m_worker && m_worker->isRunning())
     {
         qWarning() << m_deviceName << "hung operation still running, device objects not released";
@@ -216,6 +289,14 @@ void DeviceThread::processNext()
             continue;
         }
 
+        if (cmd.type == DeviceCommand::Type::Poll)
+        {
+            m_pollPending.storeRelease(0);
+            if (status() == DeviceStatus::Ready && !m_hung && !m_worker && !m_abortFlag.loadAcquire())
+                pollDevice();
+            continue;
+        }
+
         if (m_abortFlag.loadAcquire())
         {
             emit commandFinished(cmd.id, false, "Skipped (abort)");
@@ -227,6 +308,11 @@ void DeviceThread::processNext()
         if (m_hung && !recovery)
         {
             emit commandFinished(cmd.id, false, "Rejected: device hung, run init");
+            continue;
+        }
+        if (status() == DeviceStatus::Lost && !recovery)
+        {
+            emit commandFinished(cmd.id, false, "Rejected: connection lost, run init");
             continue;
         }
 

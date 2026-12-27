@@ -6,6 +6,7 @@
 #include <QQueue>
 #include <QMutex>
 #include <QAtomicInt>
+#include <QTimer>
 #include <QVariantMap>
 #include <functional>
 #include <windows.h>
@@ -14,7 +15,7 @@
 class DevCtrl;
 class CCD_HS101;
 
-enum class DeviceStatus { NotInit, Ready, Busy, Hung };
+enum class DeviceStatus { NotInit, Ready, Busy, Hung, Lost };
 Q_DECLARE_METATYPE(DeviceStatus)
 
 /**
@@ -43,6 +44,7 @@ public:
 
 signals:
     void statusChanged(const QString& device, DeviceStatus status);
+    void telemetry(const QString& device, const QVariantMap& values);
     void commandFinished(quint64 id, bool success, const QString& description);
     void frameReady(const QVector<quint16>& buffer, quint64 id);
     void valueReady(const QString& device, quint64 id, double value);
@@ -55,6 +57,7 @@ private slots:
     void onThreadStarted();
     void onThreadFinished();
     void processNext();
+    void onPollTick();
 
 private:
     struct Orphan {
@@ -69,6 +72,8 @@ private:
     void setStatus(DeviceStatus s);
     // Verifies the device after an aborted operation before it is reported Ready.
     void settleAfterAbort();
+    // Health probe of the device; runs in the device thread only while Ready.
+    void pollDevice();
 
     Kind m_kind;
     QString m_deviceName;
@@ -80,6 +85,8 @@ private:
     QAtomicInt m_abortFlag{0};
     QAtomicInt m_processing{0};
     QAtomicInt m_status{static_cast<int>(DeviceStatus::NotInit)};
+    QAtomicInt m_pollPending{0};
+    QTimer* m_pollTimer = nullptr;
 
     DevCtrl* m_mono = nullptr;
     CCD_HS101* m_ccd = nullptr;

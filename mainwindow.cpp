@@ -33,6 +33,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
     connect(deviceManager,&SpectralDevices::deviceHung,this,&MainWindow::onDeviceHung);
+    connect(deviceManager,&SpectralDevices::telemetry,this,&MainWindow::onTelemetry);
     connect(deviceManager,&SpectralDevices::deviceStatusChanged,this,&MainWindow::onDeviceStatusChanged);
     connect(deviceManager, &SpectralDevices::frameReady, this, [this](const QVector<quint16>& buf) {
         QVector<double> x(buf.size()), y(buf.size());
@@ -451,6 +452,27 @@ void MainWindow::onDeviceStatusChanged(const QString& device, DeviceStatus statu
         lamp->setToolTip(guiutils::lampTooltip(status));
     }
     updateScanControls();
+}
+
+void MainWindow::onTelemetry(const QString& device, const QVariantMap& values)
+{
+    if (device == "HS101") {
+        if (auto* temp = findChild<QLabel*>(QStringLiteral("CCD1_CFG_CURRTEMP")))
+            temp->setText(QString::number(values.value("CURRTEMP").toDouble(), 'f', 1));
+
+        const bool overheat = values.value("Overheat").toBool();
+        if (overheat && !m_overheatWarned)
+            appendLog(QStringLiteral("WARNING: camera overheat"));
+        m_overheatWarned = overheat;
+    } else if (device == "MS7504") {
+        const double wl = values.value("WL").toDouble();
+        const double expected = deviceState->deviceParamCurr("MS7504").value("WL").toDouble();
+        const bool mismatch = qAbs(wl - expected) > 0.01;
+        if (mismatch && !m_wlWarned)
+            appendLog(QStringLiteral("WARNING: MS7504 wavelength %1 differs from settings %2")
+                          .arg(wl, 0, 'f', 2).arg(expected, 0, 'f', 2));
+        m_wlWarned = mismatch;
+    }
 }
 
 void MainWindow::updateScanControls()

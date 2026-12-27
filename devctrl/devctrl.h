@@ -34,6 +34,9 @@ public:
     bool waitForDevice(int timeoutMs);
     // Dispersion of the given grating in nm per pixel; grat is 0-based.
     bool getDispersion(int grat, float* nmPerPixel);
+    // Health probe: DLL connection check and current wavelength of the given grating (0-based).
+    bool checkConnection();
+    bool getWaveLength(int grat, float* wavelength);
 
     // Device info / diagnostics
     int getActiveDevice();
