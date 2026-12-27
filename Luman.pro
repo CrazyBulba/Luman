@@ -62,7 +62,8 @@ mock_devices {
 
 FORMS += \
     logwindow.ui \
-    mainwindow.ui
+    mainwindow.ui \
+    viewer/SpectrumView.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

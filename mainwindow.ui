@@ -82,7 +82,7 @@
            <number>5</number>
           </property>
           <item>
-           <layout class="QVBoxLayout" name="spectrViewer"/>
+           <layout class="QVBoxLayout" name="VWR_spectrumContainer"/>
           </item>
           <item>
            <widget class="QLineEdit" name="lineEdit"/>

@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>SpectrumView</class>
+ <widget class="QWidget" name="SpectrumView">
+  <layout class="QVBoxLayout" name="VWR_mainLayout">
+   <property name="leftMargin">
+    <number>4</number>
+   </property>
+   <property name="topMargin">
+    <number>4</number>
+   </property>
+   <property name="rightMargin">
+    <number>4</number>
+   </property>
+   <property name="bottomMargin">
+    <number>4</number>
+   </property>
+   <item>
+    <layout class="QHBoxLayout" name="VWR_topBar">
+     <item>
+      <widget class="QLabel" name="VWR_axisLabel">
+       <property name="text">
+        <string>Ось X:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="VWR_axisModeCombo">
+       <item>
+        <property name="text">
+         <string>nm</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>pixel</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>cm⁻¹</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <spacer name="VWR_topSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="VWR_cursorLabel">
+       <property name="minimumSize">
+        <size>
+         <width>180</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="styleSheet">
+        <string>font-family: Consolas, monospace;</string>
+       </property>
+       <property name="text">
+        <string>X: —    Y: —</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QCustomPlot" name="VWR_plot"/>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="VWR_bottom">
+     <item>
+      <widget class="QGroupBox" name="VWR_layersBox">
+       <property name="title">
+        <string>Слои</string>
+       </property>
+       <layout class="QVBoxLayout" name="VWR_layersLay">
+        <item>
+         <widget class="QListWidget" name="VWR_layersList">
+          <property name="maximumSize">
+           <size>
+            <width>180</width>
+            <height>16777215</height>
+           </size>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <layout class="QHBoxLayout" name="VWR_btnLay">
+          <item>
+           <widget class="QPushButton" name="VWR_btnRemove">
+            <property name="text">
+             <string>Удалить</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="VWR_btnClear">
+            <property name="text">
+             <string>Очистить</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <widget class="QGroupBox" name="VWR_scaleBox">
+       <property name="title">
+        <string>Масштаб</string>
+       </property>
+       <layout class="QFormLayout" name="VWR_scaleForm">
+        <item row="0" column="0">
+         <widget class="QLabel" name="VWR_xRangeLabel">
+          <property name="text">
+           <string>X min / max</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QLineEdit" name="VWR_xMinEdit">
+          <property name="placeholderText">
+           <string>min</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QLineEdit" name="VWR_xMaxEdit">
+          <property name="placeholderText">
+           <string>max</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="VWR_yRangeLabel">
+          <property name="text">
+           <string>Y min / max</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QLineEdit" name="VWR_yMinEdit">
+          <property name="placeholderText">
+           <string>min</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QLineEdit" name="VWR_yMaxEdit">
+          <property name="placeholderText">
+           <string>max</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0" colspan="2">
+         <widget class="QPushButton" name="VWR_btnAuto">
+          <property name="text">
+           <string>Автомасштаб</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <spacer name="VWR_bottomSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>QCustomPlot</class>
+   <extends>QWidget</extends>
+   <header>viewer/qcustomplot.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

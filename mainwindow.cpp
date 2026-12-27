@@ -90,7 +90,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Viewer
     spectrumView = new SpectrumView(this);
-    ui->spectrViewer->addWidget(spectrumView);
+    ui->VWR_spectrumContainer->addWidget(spectrumView);
 
     // Comboboxes are already filled with 0-based items from HardwareConfig.
     // First item (index 0) corresponds to device position 1.

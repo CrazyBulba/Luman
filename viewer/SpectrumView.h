@@ -12,6 +12,8 @@
 #include <QMap>
 #include <QColor>
 
+namespace Ui { class SpectrumView; }
+
 struct SpectrumLayer {
     QString name;
     QVector<double> x_nm;
@@ -26,6 +28,7 @@ class SpectrumView : public QWidget
     Q_OBJECT
 public:
     explicit SpectrumView(QWidget* parent = nullptr);
+    ~SpectrumView() override;
 
     void setLayer(const QString& name,
                   const QVector<double>& x_nm,
@@ -50,19 +53,12 @@ private slots:
     void onYRangeEdited();
 
 private:
-    void setupUi();
+    void initUi();
     void rebuildGraphs();
     QVector<double> convertX(const QVector<double>& x_nm) const;
     double toDisplayX(double nm) const;
 
-    QCustomPlot* plot = nullptr;
-    QComboBox* axisModeCombo = nullptr;
-    QLabel* cursorLabel = nullptr;
-    QListWidget* layersList = nullptr;
-    QLineEdit* xMinEdit = nullptr;
-    QLineEdit* xMaxEdit = nullptr;
-    QLineEdit* yMinEdit = nullptr;
-    QLineEdit* yMaxEdit = nullptr;
+    Ui::SpectrumView* ui = nullptr;
 
     QMap<QString, SpectrumLayer> layers;
     QString currentMode = "nm";
