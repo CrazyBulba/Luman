@@ -60,7 +60,7 @@ private slots:
     void onDeviceStatusChanged(const QString& device, DeviceStatus status);
     void onScanStarted();
     void onScanStopped();
-    void onPointReady(double wavelength, double intensity);
+    void onSpectrumFrameReady(const QVector<double>& wavelength, const QVector<double>& intensity);
 
 protected:
     void closeEvent(QCloseEvent *event) override;

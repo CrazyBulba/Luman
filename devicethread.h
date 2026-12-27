@@ -45,6 +45,7 @@ signals:
     void statusChanged(const QString& device, DeviceStatus status);
     void commandFinished(quint64 id, bool success, const QString& description);
     void frameReady(const QVector<quint16>& buffer, quint64 id);
+    void valueReady(const QString& device, quint64 id, double value);
     void settingsRead(const QString& device, const QVariantMap& settings);
     void logMessage(const QString& str);
     void error(const QString& message);

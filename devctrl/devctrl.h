@@ -32,6 +32,8 @@ public:
     bool setSlitWidth(int slitIdx, float width);
     bool setMirror(int mirrorIdx, int pos);      // pos is 0-based
     bool waitForDevice(int timeoutMs);
+    // Dispersion of the given grating in nm per pixel; grat is 0-based.
+    bool getDispersion(int grat, float* nmPerPixel);
 
     // Device info / diagnostics
     int getActiveDevice();

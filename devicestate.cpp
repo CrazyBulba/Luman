@@ -1,4 +1,5 @@
 #include "devicestate.h"
+#include "ccd/ccd_constants.h"
 
 #include <QDebug>
 
@@ -40,7 +41,7 @@ void DeviceState::initDefaults()
             {"Offset",        0},
             {"Bits",          16},
             {"ReadoutSpeed",  16},
-            {"ExpUnit",       16},
+            {"ExpUnit",       PSI_CCD_UNIT_MSEK},
             {"StandardMode",  16},
             {"Temperature",  -70.0},
             // UI-exposed keys (CCD1_CFG_*)

@@ -389,6 +389,31 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
     return ok;
 }
 
+bool DevCtrl::getDispersion(int grat, float* nmPerPixel)
+{
+    if (!nmPerPixel)
+        return false;
+    if (!GetDispersion) {
+        log("ERROR getDispersion: GetDispersion not available");
+        return false;
+    }
+
+    float panel = 0;
+    switch (grat) {
+    case 0: panel = PANEL_GRATING1; break;
+    case 1: panel = PANEL_GRATING2; break;
+    case 2: panel = PANEL_GRATING3; break;
+    case 3: panel = PANEL_GRATING4; break;
+    default:
+        log(QString("ERROR getDispersion: unknown grating index %1").arg(grat));
+        return false;
+    }
+
+    const bool ok = GetDispersion(panel, nmPerPixel);
+    logResult("getDispersion", ok);
+    return ok;
+}
+
 bool DevCtrl::setTurret(int gratIdx)
 {
     logCmd("setTurret", QString("grat=%1 (0-based)").arg(gratIdx));

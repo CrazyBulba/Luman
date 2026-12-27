@@ -1,6 +1,7 @@
 // CcdCamera.cpp
 #include <winsock2.h>
 #include "ccd_hs101.h"
+#include "paramconv.h"
 #include <QDebug>
 #include <QVector>
 #include <iphlpapi.h>
@@ -523,6 +524,44 @@ bool CCD_HS101::setCooling(bool on, int temperatureC)
         log("setCoolingOff → OK");
     }
     return true;
+}
+
+bool CCD_HS101::applySettings(const QVariantMap& settings)
+{
+    if (!ensureConnected("applySettings"))
+        return false;
+    if (!GetParameters || !camParam || !scanParam)
+    {
+        log("ERROR applySettings: required functions not available");
+        return false;
+    }
+
+    const long res = GetParameters(deviceId, camParam, scanParam);
+    if (res != PSI_ACK_NO_ERROR)
+    {
+        logError("GetParameters", res);
+        m_opened = false;
+        return false;
+    }
+
+    if (settings.contains("Exposure") && settings.contains("ExpUnit"))
+    {
+        const double value = settings.value("Exposure").toDouble();
+        const int unit = settings.value("ExpUnit").toInt();
+        const paramconv::TimeValue t = paramconv::normalizeTime(value, unit);
+        if (!t.ok)
+        {
+            log(QString("ERROR applySettings: exposure %1 (unit %2) does not fit into 0..65535").arg(value).arg(unit));
+            return false;
+        }
+        if (t.rounded)
+            log(QString("WARNING applySettings: exposure %1 (unit %2) rounded to %3 (unit %4)")
+                    .arg(value).arg(unit).arg(t.value).arg(t.unit));
+        camParam->wExpValue = t.value;
+        camParam->wExpUnit = t.unit;
+    }
+
+    return setParameters(*camParam);
 }
 
 bool CCD_HS101::setParameters(const TPSICameraParamsV2& params)

@@ -4,12 +4,17 @@
 #include <QEventLoop>
 #include <QStringList>
 #include <QTimer>
+#include <algorithm>
 #include <cmath>
 
 namespace {
 
 constexpr int kReplyMarginMs = 5000;
 constexpr int kAbortPollMs = 50;
+constexpr int kDispersionTimeoutMs = 5000;
+constexpr int kCcdPixels = 1024;
+// Centre between pixels 511 and 512: pixel centres of a frame are symmetric around it.
+constexpr double kCenterPixel = 511.5;
 
 QString statusText(DeviceStatus s)
 {
@@ -35,10 +40,13 @@ MeasEngine::MeasEngine(SpectralDevices* devices, QObject* parent)
                     m_devices->setWL(device, wl, 0, id);
                 });
         connect(this, &MeasEngine::requestAcquire, m_devices, &SpectralDevices::acquire);
+        connect(this, &MeasEngine::requestSetAll, m_devices, &SpectralDevices::setAll);
+        connect(this, &MeasEngine::requestReadDispersion, m_devices, &SpectralDevices::readDispersion);
         connect(this, &MeasEngine::requestAbortAll, m_devices, &SpectralDevices::abortAll);
 
         connect(m_devices, &SpectralDevices::commandFinished, this, &MeasEngine::onCommandFinished);
         connect(m_devices, &SpectralDevices::frameReady,      this, &MeasEngine::onFrameReady);
+        connect(m_devices, &SpectralDevices::valueReady,      this, &MeasEngine::onValueReady);
     }
 }
 
@@ -74,6 +82,7 @@ void MeasEngine::beginRequest(const QString& device, quint64 id)
     m_pendingDevice = device;
     m_pendingId = id;
     m_replyOk = false;
+    m_replyValue = 0.0;
 }
 
 bool MeasEngine::awaitReply(int timeoutMs)
@@ -119,6 +128,14 @@ void MeasEngine::onFrameReady(const QVector<quint16>& buffer, quint64 id)
     m_lastFrame = buffer;
 }
 
+void MeasEngine::onValueReady(const QString& device, quint64 id, double value)
+{
+    if (!m_loop || id != m_pendingId || device != m_pendingDevice)
+        return;
+
+    m_replyValue = value;
+}
+
 void MeasEngine::runWavelengthScan(const ScanParams& p)
 {
     if (!m_devices)
@@ -131,9 +148,9 @@ void MeasEngine::runWavelengthScan(const ScanParams& p)
         emit error("MeasEngine: already running");
         return;
     }
-    if (p.step <= 0.0)
+    if (!(p.stopWL >= p.startWL))
     {
-        emit error("MeasEngine: step must be > 0");
+        emit error("MeasEngine: stop must be >= start");
         return;
     }
 
@@ -152,29 +169,52 @@ void MeasEngine::runWavelengthScan(const ScanParams& p)
     m_running.storeRelease(1);
     emit started();
 
-    emit logMessage(QString("Scan %1: %2 → %3 step %4")
-                    .arg(p.mono).arg(p.startWL).arg(p.stopWL).arg(p.step));
+    emit logMessage(QString("Scan %1: %2 → %3").arg(p.mono).arg(p.startWL).arg(p.stopWL));
 
-    const int total = static_cast<int>(std::floor(std::abs(p.stopWL - p.startWL) / p.step + 1e-9)) + 1;
-    const double dir = (p.stopWL >= p.startWL) ? 1.0 : -1.0;
-    const double step = std::abs(p.step) * dir;
+    const quint64 setAllId = m_nextId++;
+    beginRequest(QStringLiteral("HS101"), setAllId);
+    emit requestSetAll(QStringLiteral("HS101"), setAllId);
+    if (!awaitReply(ccdTimeouts.setAll))
+    {
+        if (checkAbort()) return;
+        m_running.storeRelease(0);
+        emit error("Failed SetAll HS101");
+        return;
+    }
 
-    for (int i = 0; i < total; ++i)
+    const quint64 dispId = m_nextId++;
+    beginRequest(p.mono, dispId);
+    emit requestReadDispersion(p.mono, 0, dispId);
+    if (!awaitReply(kDispersionTimeoutMs) || !(m_replyValue > 0.0))
+    {
+        if (checkAbort()) return;
+        m_running.storeRelease(0);
+        emit error("Failed to read dispersion");
+        return;
+    }
+    const double dispersion = m_replyValue;
+    const double frameWidth = kCcdPixels * dispersion;
+    const int total = std::max(1, static_cast<int>(std::ceil((p.stopWL - p.startWL) / frameWidth - 1e-9)));
+
+    emit logMessage(QString("Dispersion %1 nm/px, frame %2 nm, %3 frames")
+                    .arg(dispersion).arg(frameWidth).arg(total));
+
+    for (int k = 0; k < total; ++k)
     {
         if (checkAbort())
             return;
 
-        const double wl = p.startWL + i * step;
-        emit progress(i + 1, total);
+        emit progress(k + 1, total);
+        const double center = p.startWL + (k + 0.5) * frameWidth;
 
         const quint64 setId = m_nextId++;
         beginRequest(p.mono, setId);
-        emit requestSetWL(p.mono, wl, setId);
+        emit requestSetWL(p.mono, center, setId);
         if (!awaitReply(motionTimeouts.grating))
         {
             if (checkAbort()) return;
             m_running.storeRelease(0);
-            emit error(QString("Failed setWL %1").arg(wl));
+            emit error(QString("Failed setWL %1").arg(center));
             return;
         }
 
@@ -185,7 +225,7 @@ void MeasEngine::runWavelengthScan(const ScanParams& p)
         m_lastFrame.clear();
         beginRequest(QStringLiteral("HS101"), acqId);
         emit requestAcquire(acqId, p.acquireTimeoutMs);
-        if (!awaitReply(p.acquireTimeoutMs) || m_lastFrame.isEmpty())
+        if (!awaitReply(p.acquireTimeoutMs) || m_lastFrame.size() < kCcdPixels)
         {
             if (checkAbort()) return;
             m_running.storeRelease(0);
@@ -193,12 +233,15 @@ void MeasEngine::runWavelengthScan(const ScanParams& p)
             return;
         }
 
-        double sum = 0.0;
-        for (auto v : m_lastFrame)
-            sum += v;
-
-        emit pointReady(wl, sum);
-        emit logMessage(QString("λ=%1 I=%2").arg(wl, 0, 'f', 2).arg(sum, 0, 'f', 1));
+        QVector<double> wavelength(kCcdPixels);
+        QVector<double> intensity(kCcdPixels);
+        for (int px = 0; px < kCcdPixels; ++px)
+        {
+            wavelength[px] = center + (px - kCenterPixel) * dispersion;
+            intensity[px] = m_lastFrame[px];
+        }
+        emit spectrumFrameReady(wavelength, intensity);
+        emit logMessage(QString("Frame %1/%2 centre %3 nm").arg(k + 1).arg(total).arg(center, 0, 'f', 2));
     }
 
     emit logMessage("Scan finished");

@@ -7,6 +7,8 @@
 #include "logwindow.h"
 #include "hardwareconfig.h"
 #include "devicecommand.h"
+#include "guiutils.h"
+#include "paramconv.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -15,32 +17,6 @@
 #include <QThread>
 
 #define log(msg) appendLog(QString(msg))
-
-namespace {
-
-QString lampStyle(DeviceStatus s)
-{
-    switch (s) {
-    case DeviceStatus::NotInit: return QStringLiteral("background-color: #9e9e9e; border-radius: 8px;");
-    case DeviceStatus::Ready:   return QStringLiteral("background-color: #2ecc71; border-radius: 8px;");
-    case DeviceStatus::Busy:    return QStringLiteral("background-color: #f1c40f; border-radius: 8px;");
-    case DeviceStatus::Hung:    return QStringLiteral("background-color: #e74c3c; border-radius: 8px;");
-    }
-    return QString();
-}
-
-QString lampTooltip(DeviceStatus s)
-{
-    switch (s) {
-    case DeviceStatus::NotInit: return QStringLiteral("Not initialized");
-    case DeviceStatus::Ready:   return QStringLiteral("Ready");
-    case DeviceStatus::Busy:    return QStringLiteral("Busy");
-    case DeviceStatus::Hung:    return QStringLiteral("Not responding, run init");
-    }
-    return QString();
-}
-
-} // namespace
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -74,7 +50,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_measEngine, &MeasEngine::started,     this, &MainWindow::onScanStarted);
     connect(m_measEngine, &MeasEngine::finished,    this, &MainWindow::onScanStopped);
     connect(m_measEngine, &MeasEngine::aborted,     this, &MainWindow::onScanStopped);
-    connect(m_measEngine, &MeasEngine::pointReady,  this, &MainWindow::onPointReady);
+    connect(m_measEngine, &MeasEngine::spectrumFrameReady, this, &MainWindow::onSpectrumFrameReady);
     connect(m_measEngine, &MeasEngine::logMessage,  this, &MainWindow::appendLog);
     connect(m_measEngine, &MeasEngine::progress, this, [this](int current, int total) {
         statusBar()->showMessage(QStringLiteral("Panorama %1 / %2").arg(current).arg(total));
@@ -402,12 +378,28 @@ void MainWindow::on_startButton_clicked()
     if (!m_measEngine || m_scanRunning)
         return;
 
+    if (deviceManager->status("MS7504") != DeviceStatus::Ready
+        || deviceManager->status("HS101") != DeviceStatus::Ready)
+        return;
+
+    const paramconv::TimeValue exposure =
+        paramconv::normalizeTime(ui->ccdExposure->value(), ui->ccdExposureUnit->currentIndex());
+    if (!exposure.ok) {
+        appendLog(QStringLiteral("ERROR: exposure does not fit into 0..65535 in the selected unit"));
+        return;
+    }
+    if (exposure.rounded)
+        appendLog(QStringLiteral("WARNING: exposure rounded to %1 (unit %2)").arg(exposure.value).arg(exposure.unit));
+
+    deviceState->setValue(QStringLiteral("HS101"), QStringLiteral("Exposure"), exposure.value);
+    deviceState->setValue(QStringLiteral("HS101"), QStringLiteral("ExpUnit"), exposure.unit);
+
     ScanParams params;
     params.mono = QStringLiteral("MS7504");
     params.startWL = ui->wavelengthStart->value();
     params.stopWL = ui->wavelengthStop->value();
-    params.step = ui->wavelengthStep->value();
-    params.acquireTimeoutMs = ui->ccdExposure->value() + ccdTimeouts.acquireMarginMs;
+    params.acquireTimeoutMs = static_cast<int>(paramconv::timeToMs(exposure.value, exposure.unit))
+                              + ccdTimeouts.acquireMarginMs;
 
     m_panoramaX.clear();
     m_panoramaY.clear();
@@ -435,10 +427,10 @@ void MainWindow::onScanStopped()
     updateScanControls();
 }
 
-void MainWindow::onPointReady(double wavelength, double intensity)
+void MainWindow::onSpectrumFrameReady(const QVector<double>& wavelength, const QVector<double>& intensity)
 {
-    m_panoramaX.append(wavelength);
-    m_panoramaY.append(intensity);
+    m_panoramaX += wavelength;
+    m_panoramaY += intensity;
     spectrumView->setLayer("Panorama", m_panoramaX, m_panoramaY);
 }
 
@@ -455,8 +447,8 @@ void MainWindow::onDeviceStatusChanged(const QString& device, DeviceStatus statu
     if (lampName.isEmpty())
         return;
     if (auto* lamp = findChild<QLabel*>(lampName)) {
-        lamp->setStyleSheet(lampStyle(status));
-        lamp->setToolTip(lampTooltip(status));
+        lamp->setStyleSheet(guiutils::lampStyle(status));
+        lamp->setToolTip(guiutils::lampTooltip(status));
     }
     updateScanControls();
 }

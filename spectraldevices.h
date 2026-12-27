@@ -44,7 +44,8 @@ public:
     uint16_t ccdBuffer[1024] = {};
 
 public slots:
-    void setAll(const QString& device);
+    void setAll(const QString& device, quint64 id = 0);
+    void readDispersion(const QString& device, int grat, quint64 id);
     void setWL(const QString& device, double wl, int grat = 0, quint64 id = 0);
     void acquire(quint64 id, int timeoutMs);
     void read(const QString& device);
@@ -55,6 +56,7 @@ signals:
     void deviceStatusChanged(const QString& device, DeviceStatus status);
     void commandFinished(const QString& device, quint64 id, bool success, const QString& description);
     void frameReady(const QVector<quint16>& buffer, quint64 id);
+    void valueReady(const QString& device, quint64 id, double value);
     void writeToLog(const QString& str);
     void error(const QString& message);
     void deviceHung(const QString& device, const QString& message);

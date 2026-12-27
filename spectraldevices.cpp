@@ -16,6 +16,7 @@ SpectralDevices::SpectralDevices(QObject *parent)
             onCommandFinished(t->deviceName(), id, success, description);
         });
         connect(t, &DeviceThread::frameReady,      this, &SpectralDevices::onFrameReady);
+        connect(t, &DeviceThread::valueReady,      this, &SpectralDevices::valueReady);
         connect(t, &DeviceThread::settingsRead,    this, &SpectralDevices::onSettingsRead);
         connect(t, &DeviceThread::logMessage,      this, &SpectralDevices::onDeviceLog);
         connect(t, &DeviceThread::error,           this, &SpectralDevices::onDeviceError);
@@ -73,7 +74,7 @@ DeviceThread* SpectralDevices::threadFor(const QString& device) const
     return nullptr;
 }
 
-void SpectralDevices::setAll(const QString& device)
+void SpectralDevices::setAll(const QString& device, quint64 id)
 {
     if (!m_state)
     {
@@ -87,7 +88,7 @@ void SpectralDevices::setAll(const QString& device)
         emit error(QString("setAll: unknown device %1").arg(device));
         return;
     }
-    t->enqueue(DeviceCommand::setAll(device, params));
+    t->enqueue(DeviceCommand::setAll(device, params, id));
 }
 
 void SpectralDevices::setWL(const QString& device, double wl, int grat, quint64 id)
@@ -109,6 +110,17 @@ int SpectralDevices::acquireTimeoutMs() const
     if (!cam.contains("Exposure"))
         return ccdTimeouts.acquireFallback;
     return cam.value("Exposure").toInt() + ccdTimeouts.acquireMarginMs;
+}
+
+void SpectralDevices::readDispersion(const QString& device, int grat, quint64 id)
+{
+    auto* t = threadFor(device);
+    if (!t)
+    {
+        emit error(QString("readDispersion: unknown device %1").arg(device));
+        return;
+    }
+    t->enqueue(DeviceCommand::readDispersion(device, grat, id));
 }
 
 void SpectralDevices::acquire(quint64 id, int timeoutMs)

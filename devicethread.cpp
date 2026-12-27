@@ -364,6 +364,15 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
                 [mono = m_mono, timeout = cmd.timeoutMs] { return mono->waitForDevice(timeout); },
                 cmd.timeoutMs);
 
+        case DeviceCommand::Type::ReadDispersion:
+        {
+            float nmPerPixel = 0.0f;
+            const bool ok = m_mono->getDispersion(cmd.params.value("GR", 0).toInt(), &nmPerPixel);
+            if (ok)
+                emit valueReady(m_deviceName, cmd.id, nmPerPixel);
+            return ok;
+        }
+
         case DeviceCommand::Type::Read:
         {
             const QVariantMap cfg = m_mono->getSpectrDeviceCfg();
@@ -410,6 +419,21 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
             QVector<quint16> v(buf->begin(), buf->end());
             emit frameReady(v, cmd.id);
             return true;
+        }
+
+        case DeviceCommand::Type::SetAll:
+        {
+            const QVariantMap s = cmd.params;
+            const bool applied = runBlocking(
+                [ccd = m_ccd, s] { return ccd->applySettings(s); },
+                cmd.timeoutMs);
+            if (!applied)
+                return false;
+
+            const QVariantMap cfg = m_ccd->readCCDParam();
+            emit settingsRead(m_deviceName, cfg);
+            emit logMessage(QString("SetAll %1: readback %2 keys").arg(m_deviceName).arg(cfg.size()));
+            return !cfg.isEmpty();
         }
 
         case DeviceCommand::Type::Read:
