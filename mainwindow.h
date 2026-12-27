@@ -6,7 +6,10 @@
 #include "QVariantMap"
 #include "devicestate.h"
 #include "logwindow.h"
+#include "measengine.h"
 #include "viewer/SpectrumView.h"
+
+class QThread;
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -27,6 +30,7 @@ public:
 
 private slots:
     void on_startButton_clicked();
+    void on_stopButton_clicked();
 
 private:
 
@@ -53,15 +57,27 @@ private slots:
     void init_clicked();
     void read_clicked();
     void onDeviceStateChanged(const QString& deviceName, const QVariantMap& settings);
+    void onDeviceStatusChanged(const QString& device, DeviceStatus status);
+    void onScanStarted();
+    void onScanStopped();
+    void onPointReady(double wavelength, double intensity);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
+    void updateScanControls();
+
     SpectralDevices* deviceManager;
     SpectrumView *spectrumView;
     DeviceState *deviceState;
     LogWindow *m_logWindow = nullptr;
+
+    QThread* m_measThread = nullptr;
+    MeasEngine* m_measEngine = nullptr;
+    bool m_scanRunning = false;
+    QVector<double> m_panoramaX;
+    QVector<double> m_panoramaY;
 
     Ui::MainWindow *ui;
 

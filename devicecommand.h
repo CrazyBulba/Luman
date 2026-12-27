@@ -13,8 +13,18 @@ struct MotionTimeouts {
     int filter = 30000;
     int slit = 15000;
     int mirror = 15000;
+    int abortSettleMs = 300;   // pause after IsOperationFinished for ops it does not track
 };
 inline MotionTimeouts motionTimeouts;
+
+// CCD blocking operations, ms. Init is fixed; Acquire = exposure + acquireMarginMs.
+// Placeholders: to be replaced with values loaded from hardware.ini.
+struct CcdTimeouts {
+    int init = 60000;
+    int acquireFallback = 15000;
+    int acquireMarginMs = 5000;
+};
+inline CcdTimeouts ccdTimeouts;
 
 /**
  * Command for a device thread (DM160 / MS7504 / CCD).
@@ -100,10 +110,11 @@ struct DeviceCommand
         return c;
     }
 
-    static DeviceCommand setWL(const QString& dev, double wl, int grat = 0) {
+    static DeviceCommand setWL(const QString& dev, double wl, int grat = 0, quint64 id = 0) {
         DeviceCommand c;
         c.type = Type::SetWL;
         c.device = dev;
+        c.id = id;
         c.params["WL"] = wl;
         c.params["GR"] = grat;
         c.timeoutMs = motionTimeouts.grating;
@@ -111,10 +122,11 @@ struct DeviceCommand
         return c;
     }
 
-    static DeviceCommand acquire(const QString& dev = "HS101", int timeoutMs = 15000) {
+    static DeviceCommand acquire(const QString& dev = "HS101", int timeoutMs = 15000, quint64 id = 0) {
         DeviceCommand c;
         c.type = Type::Acquire;
         c.device = dev;
+        c.id = id;
         c.timeoutMs = timeoutMs;
         c.description = "acquire";
         return c;

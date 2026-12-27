@@ -1,21 +1,38 @@
 #include "measengine.h"
 #include "spectraldevices.h"
+#include "devicecommand.h"
 #include <QEventLoop>
+#include <QStringList>
 #include <QTimer>
-#include <QDebug>
 #include <cmath>
 
-MeasEngine::MeasEngine(SpectralDevices* devices, DeviceState* state, QObject* parent)
+namespace {
+
+constexpr int kReplyMarginMs = 5000;
+constexpr int kAbortPollMs = 50;
+
+QString statusText(DeviceStatus s)
+{
+    switch (s) {
+    case DeviceStatus::NotInit: return QStringLiteral("not initialized");
+    case DeviceStatus::Ready:   return QStringLiteral("ready");
+    case DeviceStatus::Busy:    return QStringLiteral("busy");
+    case DeviceStatus::Hung:    return QStringLiteral("hung, run init");
+    }
+    return QStringLiteral("unknown");
+}
+
+} // namespace
+
+MeasEngine::MeasEngine(SpectralDevices* devices, QObject* parent)
     : QObject(parent)
     , m_devices(devices)
-    , m_state(state)
 {
     if (m_devices)
     {
-        // setWL has an extra grat argument; supply default 0 via lambda
         connect(this, &MeasEngine::requestSetWL, m_devices,
-                [this](const QString& device, double wl) {
-                    m_devices->setWL(device, wl, 0);
+                [this](const QString& device, double wl, quint64 id) {
+                    m_devices->setWL(device, wl, 0, id);
                 });
         connect(this, &MeasEngine::requestAcquire, m_devices, &SpectralDevices::acquire);
         connect(this, &MeasEngine::requestAbortAll, m_devices, &SpectralDevices::abortAll);
@@ -37,116 +54,142 @@ void MeasEngine::requestAbort()
 
 bool MeasEngine::isRunning() const
 {
-    return m_running;
+    return m_running.loadAcquire() != 0;
 }
 
 bool MeasEngine::checkAbort()
 {
-    if (m_abort.loadAcquire())
-    {
-        emit requestAbortAll();
-        emit logMessage("Scan aborted");
-        emit aborted();
-        m_running = false;
-        return true;
-    }
-    return false;
+    if (!m_abort.loadAcquire())
+        return false;
+
+    emit requestAbortAll();
+    m_running.storeRelease(0);
+    emit logMessage("Scan aborted");
+    emit aborted();
+    return true;
 }
 
-bool MeasEngine::waitForReply(int timeoutMs)
+void MeasEngine::beginRequest(const QString& device, quint64 id)
 {
-    m_replyReceived = false;
+    m_pendingDevice = device;
+    m_pendingId = id;
     m_replyOk = false;
+}
 
+bool MeasEngine::awaitReply(int timeoutMs)
+{
     QEventLoop loop;
-    QTimer timer;
-    timer.setSingleShot(true);
-    connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+    m_loop = &loop;
 
-    timer.start(timeoutMs);
+    QTimer deadline;
+    deadline.setSingleShot(true);
+    connect(&deadline, &QTimer::timeout, &loop, &QEventLoop::quit);
 
-    while (!m_replyReceived && timer.isActive())
-    {
+    QTimer poll;
+    connect(&poll, &QTimer::timeout, &loop, [this, &loop] {
         if (m_abort.loadAcquire())
-        {
             loop.quit();
-            return false;
-        }
-        loop.processEvents(QEventLoop::AllEvents, 50);
-    }
+    });
 
-    return m_replyReceived && m_replyOk;
+    deadline.start(timeoutMs + kReplyMarginMs);
+    poll.start(kAbortPollMs);
+    loop.exec();
+
+    const bool replied = m_pendingId != 0 && m_replyOk;
+    m_loop = nullptr;
+    m_pendingId = 0;
+    m_pendingDevice.clear();
+    return replied;
 }
 
-void MeasEngine::onCommandFinished(const QString&, quint64, bool success, const QString&)
+void MeasEngine::onCommandFinished(const QString& device, quint64 id, bool success, const QString&)
 {
+    if (!m_loop || id != m_pendingId || device != m_pendingDevice)
+        return;
+
     m_replyOk = success;
-    m_replyReceived = true;
+    m_loop->quit();
 }
 
-void MeasEngine::onFrameReady(const QVector<quint16>& buffer)
+void MeasEngine::onFrameReady(const QVector<quint16>& buffer, quint64 id)
 {
+    if (!m_loop || id != m_pendingId)
+        return;
+
     m_lastFrame = buffer;
-    m_replyOk = true;
-    m_replyReceived = true;
 }
 
-void MeasEngine::runWavelengthScan(const QString& mono, double startWL, double stopWL, double step)
+void MeasEngine::runWavelengthScan(const ScanParams& p)
 {
-    if (!m_devices || !m_state)
+    if (!m_devices)
     {
-        emit error("MeasEngine: devices or state not set");
+        emit error("MeasEngine: devices not set");
         return;
     }
-    if (m_running)
+    if (isRunning())
     {
         emit error("MeasEngine: already running");
         return;
     }
-    if (step <= 0.0)
+    if (p.step <= 0.0)
     {
         emit error("MeasEngine: step must be > 0");
         return;
     }
 
+    const QStringList required{p.mono, QStringLiteral("HS101")};
+    for (const QString& dev : required)
+    {
+        const DeviceStatus s = m_devices->status(dev);
+        if (s != DeviceStatus::Ready)
+        {
+            emit error(QString("MeasEngine: %1 is %2").arg(dev, statusText(s)));
+            return;
+        }
+    }
+
     m_abort.storeRelease(0);
-    m_running = true;
+    m_running.storeRelease(1);
+    emit started();
 
     emit logMessage(QString("Scan %1: %2 → %3 step %4")
-                    .arg(mono).arg(startWL).arg(stopWL).arg(step));
+                    .arg(p.mono).arg(p.startWL).arg(p.stopWL).arg(p.step));
 
-    const int total = static_cast<int>(std::abs(stopWL - startWL) / step) + 1;
-    int current = 0;
+    const int total = static_cast<int>(std::floor(std::abs(p.stopWL - p.startWL) / p.step + 1e-9)) + 1;
+    const double dir = (p.stopWL >= p.startWL) ? 1.0 : -1.0;
+    const double step = std::abs(p.step) * dir;
 
-    double wl = startWL;
-    const double dir = (stopWL >= startWL) ? 1.0 : -1.0;
-    step = std::abs(step) * dir;
-
-    while ((dir > 0 && wl <= stopWL + 1e-6) || (dir < 0 && wl >= stopWL - 1e-6))
+    for (int i = 0; i < total; ++i)
     {
         if (checkAbort())
             return;
 
-        ++current;
-        emit progress(current, total);
+        const double wl = p.startWL + i * step;
+        emit progress(i + 1, total);
 
-        emit requestSetWL(mono, wl);
-        if (!waitForReply(35000))
+        const quint64 setId = m_nextId++;
+        beginRequest(p.mono, setId);
+        emit requestSetWL(p.mono, wl, setId);
+        if (!awaitReply(motionTimeouts.grating))
         {
             if (checkAbort()) return;
+            m_running.storeRelease(0);
             emit error(QString("Failed setWL %1").arg(wl));
-            m_running = false;
             return;
         }
 
-        if (checkAbort()) return;
+        if (checkAbort())
+            return;
 
-        emit requestAcquire();
-        if (!waitForReply(15000))
+        const quint64 acqId = m_nextId++;
+        m_lastFrame.clear();
+        beginRequest(QStringLiteral("HS101"), acqId);
+        emit requestAcquire(acqId, p.acquireTimeoutMs);
+        if (!awaitReply(p.acquireTimeoutMs) || m_lastFrame.isEmpty())
         {
             if (checkAbort()) return;
+            m_running.storeRelease(0);
             emit error("Failed acquire");
-            m_running = false;
             return;
         }
 
@@ -156,11 +199,9 @@ void MeasEngine::runWavelengthScan(const QString& mono, double startWL, double s
 
         emit pointReady(wl, sum);
         emit logMessage(QString("λ=%1 I=%2").arg(wl, 0, 'f', 2).arg(sum, 0, 'f', 1));
-
-        wl += step;
     }
 
     emit logMessage("Scan finished");
+    m_running.storeRelease(0);
     emit finished();
-    m_running = false;
 }

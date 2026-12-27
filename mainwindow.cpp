@@ -6,18 +6,48 @@
 #include "QList"
 #include "logwindow.h"
 #include "hardwareconfig.h"
+#include "devicecommand.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QLabel>
 #include <QMessageBox>
+#include <QThread>
 
 #define log(msg) appendLog(QString(msg))
+
+namespace {
+
+QString lampStyle(DeviceStatus s)
+{
+    switch (s) {
+    case DeviceStatus::NotInit: return QStringLiteral("background-color: #9e9e9e; border-radius: 8px;");
+    case DeviceStatus::Ready:   return QStringLiteral("background-color: #2ecc71; border-radius: 8px;");
+    case DeviceStatus::Busy:    return QStringLiteral("background-color: #f1c40f; border-radius: 8px;");
+    case DeviceStatus::Hung:    return QStringLiteral("background-color: #e74c3c; border-radius: 8px;");
+    }
+    return QString();
+}
+
+QString lampTooltip(DeviceStatus s)
+{
+    switch (s) {
+    case DeviceStatus::NotInit: return QStringLiteral("Not initialized");
+    case DeviceStatus::Ready:   return QStringLiteral("Ready");
+    case DeviceStatus::Busy:    return QStringLiteral("Busy");
+    case DeviceStatus::Hung:    return QStringLiteral("Not responding, run init");
+    }
+    return QString();
+}
+
+} // namespace
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    qRegisterMetaType<ScanParams>("ScanParams");
     deviceManager = new SpectralDevices;
     deviceState = new DeviceState;
     m_logWindow = new LogWindow(this);
@@ -27,6 +57,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
     connect(deviceManager,&SpectralDevices::deviceHung,this,&MainWindow::onDeviceHung);
+    connect(deviceManager,&SpectralDevices::deviceStatusChanged,this,&MainWindow::onDeviceStatusChanged);
     connect(deviceManager, &SpectralDevices::frameReady, this, [this](const QVector<quint16>& buf) {
         QVector<double> x(buf.size()), y(buf.size());
         for (int i = 0; i < buf.size(); ++i) {
@@ -36,6 +67,24 @@ MainWindow::MainWindow(QWidget *parent)
         if (spectrumView)
             spectrumView->setLayer("Live", x, y);
     });
+
+    m_measThread = new QThread(this);
+    m_measEngine = new MeasEngine(deviceManager);
+    m_measEngine->moveToThread(m_measThread);
+    connect(m_measEngine, &MeasEngine::started,     this, &MainWindow::onScanStarted);
+    connect(m_measEngine, &MeasEngine::finished,    this, &MainWindow::onScanStopped);
+    connect(m_measEngine, &MeasEngine::aborted,     this, &MainWindow::onScanStopped);
+    connect(m_measEngine, &MeasEngine::pointReady,  this, &MainWindow::onPointReady);
+    connect(m_measEngine, &MeasEngine::logMessage,  this, &MainWindow::appendLog);
+    connect(m_measEngine, &MeasEngine::progress, this, [this](int current, int total) {
+        statusBar()->showMessage(QStringLiteral("Panorama %1 / %2").arg(current).arg(total));
+    });
+    connect(m_measEngine, &MeasEngine::error, this, [this](const QString& message) {
+        appendLog(QStringLiteral("ERROR: %1").arg(message));
+        statusBar()->showMessage(message);
+        onScanStopped();
+    });
+    m_measThread->start();
 
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
@@ -68,6 +117,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Comboboxes are already filled with 0-based items from HardwareConfig.
     // First item (index 0) corresponds to device position 1.
+
+    updateScanControls();
 }
 
 void MainWindow::blockInstrumentInterface()
@@ -112,6 +163,15 @@ void MainWindow::applyHardwareConfigToWidgets()
 
 MainWindow::~MainWindow()
 {
+    if (m_measEngine)
+        m_measEngine->requestAbort();
+    if (m_measThread) {
+        m_measThread->quit();
+        m_measThread->wait();
+    }
+    delete m_measEngine;
+    m_measEngine = nullptr;
+
     delete deviceManager;
     deviceManager = nullptr;
     delete deviceState;
@@ -339,6 +399,77 @@ void MainWindow::onDeviceStateChanged(const QString& deviceName, const QVariantM
 
 void MainWindow::on_startButton_clicked()
 {
+    if (!m_measEngine || m_scanRunning)
+        return;
+
+    ScanParams params;
+    params.mono = QStringLiteral("MS7504");
+    params.startWL = ui->wavelengthStart->value();
+    params.stopWL = ui->wavelengthStop->value();
+    params.step = ui->wavelengthStep->value();
+    params.acquireTimeoutMs = ui->ccdExposure->value() + ccdTimeouts.acquireMarginMs;
+
+    m_panoramaX.clear();
+    m_panoramaY.clear();
+    spectrumView->removeLayer("Panorama");
+
+    QMetaObject::invokeMethod(m_measEngine, "runWavelengthScan", Qt::QueuedConnection,
+                              Q_ARG(ScanParams, params));
+}
+
+void MainWindow::on_stopButton_clicked()
+{
+    if (m_measEngine)
+        m_measEngine->requestAbort();
+}
+
+void MainWindow::onScanStarted()
+{
+    m_scanRunning = true;
+    updateScanControls();
+}
+
+void MainWindow::onScanStopped()
+{
+    m_scanRunning = m_measEngine && m_measEngine->isRunning();
+    updateScanControls();
+}
+
+void MainWindow::onPointReady(double wavelength, double intensity)
+{
+    m_panoramaX.append(wavelength);
+    m_panoramaY.append(intensity);
+    spectrumView->setLayer("Panorama", m_panoramaX, m_panoramaY);
+}
+
+void MainWindow::onDeviceStatusChanged(const QString& device, DeviceStatus status)
+{
+    QString lampName;
+    if (device == "DM160")
+        lampName = QStringLiteral("DM_STATUS");
+    else if (device == "MS7504")
+        lampName = QStringLiteral("MS_STATUS");
+    else if (device == "HS101")
+        lampName = QStringLiteral("CCD1_STATUS");
+
+    if (lampName.isEmpty())
+        return;
+    if (auto* lamp = findChild<QLabel*>(lampName)) {
+        lamp->setStyleSheet(lampStyle(status));
+        lamp->setToolTip(lampTooltip(status));
+    }
+    updateScanControls();
+}
+
+void MainWindow::updateScanControls()
+{
+    if (!ui || !deviceManager)
+        return;
+
+    const bool devicesReady = deviceManager->status("MS7504") == DeviceStatus::Ready
+                              && deviceManager->status("HS101") == DeviceStatus::Ready;
+    ui->startButton->setEnabled(devicesReady && !m_scanRunning);
+    ui->stopButton->setEnabled(m_scanRunning);
 }
 
 void MainWindow::appendLog(const QString &str)

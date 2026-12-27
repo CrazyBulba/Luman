@@ -655,6 +655,15 @@
           </property>
          </widget>
         </item>
+        <item row="0" column="2">
+         <widget class="QLabel" name="DM_STATUS">
+          <property name="minimumSize"><size><width>16</width><height>16</height></size></property>
+          <property name="maximumSize"><size><width>16</width><height>16</height></size></property>
+          <property name="toolTip"><string>Not initialized</string></property>
+          <property name="styleSheet"><string notr="true">background-color: #9e9e9e; border-radius: 8px;</string></property>
+          <property name="text"><string/></property>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>
@@ -870,6 +879,15 @@
           </property>
          </widget>
         </item>
+        <item row="0" column="2">
+         <widget class="QLabel" name="MS_STATUS">
+          <property name="minimumSize"><size><width>16</width><height>16</height></size></property>
+          <property name="maximumSize"><size><width>16</width><height>16</height></size></property>
+          <property name="toolTip"><string>Not initialized</string></property>
+          <property name="styleSheet"><string notr="true">background-color: #9e9e9e; border-radius: 8px;</string></property>
+          <property name="text"><string/></property>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>
@@ -906,12 +924,25 @@
    <widget class="QWidget" name="dockWidgetContents_5">
     <layout class="QVBoxLayout" name="verticalLayout_4">
      <item>
-      <widget class="QPushButton" name="CCD1_ACTION_INIT">
+       <layout class="QHBoxLayout" name="ccdInitLayout">
+        <item>
+         <widget class="QPushButton" name="CCD1_ACTION_INIT">
        <property name="text">
         <string>Init</string>
        </property>
       </widget>
-     </item>
+        </item>
+        <item>
+         <widget class="QLabel" name="CCD1_STATUS">
+          <property name="minimumSize"><size><width>16</width><height>16</height></size></property>
+          <property name="maximumSize"><size><width>16</width><height>16</height></size></property>
+          <property name="toolTip"><string>Not initialized</string></property>
+          <property name="styleSheet"><string notr="true">background-color: #9e9e9e; border-radius: 8px;</string></property>
+          <property name="text"><string/></property>
+         </widget>
+        </item>
+       </layout>
+      </item>
      <item>
       <widget class="QTabWidget" name="tabWidget">
        <property name="currentIndex">

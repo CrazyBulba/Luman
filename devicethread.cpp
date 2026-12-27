@@ -8,6 +8,7 @@
 #include <QThread>
 #include <algorithm>
 #include <memory>
+#include <vector>
 #include <windows.h>
 
 DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent)
@@ -101,6 +102,17 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
                 ++it;
             }
         }
+        if (m_settling && !m_hung)
+        {
+            DeviceCommand settle;
+            settle.type = DeviceCommand::Type::Custom;
+            settle.priority = DeviceCommand::Priority::High;
+            settle.device = m_deviceName;
+            settle.description = "settle after abort";
+            settle.action = [this] { settleAfterAbort(); };
+            enqueue(settle);
+        }
+        m_settling = false;
         worker->deleteLater();
     });
     worker->start();
@@ -111,6 +123,7 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
     {
         if (m_abortFlag.loadAcquire())
         {
+            m_settling = true;
             emit error(QString("%1: operation aborted, device may still be moving").arg(m_deviceName));
             return false;
         }
@@ -128,6 +141,33 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
 
     m_worker = nullptr;
     return *result;
+}
+
+void DeviceThread::setStatus(DeviceStatus s)
+{
+    if (status() == s)
+        return;
+    m_status.storeRelease(static_cast<int>(s));
+    emit statusChanged(m_deviceName, s);
+}
+
+void DeviceThread::settleAfterAbort()
+{
+    if (m_kind == Kind::Mono && m_mono)
+    {
+        runBlocking(
+            [mono = m_mono] { return mono->waitForDevice(motionTimeouts.grating); },
+            motionTimeouts.grating);
+        if (m_hung || m_worker)
+            return;
+
+        QThread::msleep(motionTimeouts.abortSettleMs);
+        if (!m_abortedInit)
+            emit settingsRead(m_deviceName, m_mono->getSpectrDeviceCfg());
+    }
+
+    setStatus(m_abortedInit ? DeviceStatus::NotInit : DeviceStatus::Ready);
+    m_abortedInit = false;
 }
 
 void DeviceThread::onThreadStarted()
@@ -182,13 +222,19 @@ void DeviceThread::processNext()
             continue;
         }
 
-        if (m_hung && cmd.type != DeviceCommand::Type::Load)
+        const bool recovery = cmd.type == DeviceCommand::Type::Load
+                              || (m_kind == Kind::CCD && cmd.type == DeviceCommand::Type::Init);
+        if (m_hung && !recovery)
         {
             emit commandFinished(cmd.id, false, "Rejected: device hung, run init");
             continue;
         }
 
         emit logMessage(QString("Exec: %1").arg(cmd.description));
+
+        const bool initCmd = cmd.type == DeviceCommand::Type::Load || cmd.type == DeviceCommand::Type::Init;
+        const DeviceStatus prev = status();
+        setStatus(DeviceStatus::Busy);
 
         bool ok = false;
         try {
@@ -198,6 +244,13 @@ void DeviceThread::processNext()
             ok = false;
         }
 
+        if (m_hung)
+            setStatus(DeviceStatus::Hung);
+        else if (m_worker)
+            m_abortedInit = m_abortedInit || initCmd;
+        else if (status() == DeviceStatus::Busy)
+            setStatus(initCmd ? (ok ? DeviceStatus::Ready : DeviceStatus::NotInit) : prev);
+
         emit commandFinished(cmd.id, ok, cmd.description);
     }
 
@@ -206,10 +259,6 @@ void DeviceThread::processNext()
 
 bool DeviceThread::execute(const DeviceCommand& cmd)
 {
-    auto timedOut = [&](QElapsedTimer& t, int limit) {
-        return m_abortFlag.loadAcquire() || t.elapsed() > limit;
-    };
-
     if (m_kind == Kind::Mono && m_mono)
     {
         switch (cmd.type)
@@ -333,36 +382,33 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         switch (cmd.type)
         {
         case DeviceCommand::Type::Init:
-        {
-            QElapsedTimer timer;
-            timer.start();
-            bool ok = m_ccd->loadDll() && m_ccd->loadCamera();
-            if (timedOut(timer, cmd.timeoutMs))
+            if (m_hung)
             {
-                emit error("CCD Init timeout or aborted");
-                return false;
+                if (m_worker)
+                {
+                    emit error(QString("%1: busy, previous operation still running").arg(m_deviceName));
+                    return false;
+                }
+                delete m_ccd;
+                m_ccd = new CCD_HS101;
+                m_hung = false;
+                emit logMessage(QString("%1: camera object recreated after hang").arg(m_deviceName));
             }
-            return ok;
-        }
+            return runBlocking(
+                [ccd = m_ccd] { return ccd->loadDll() && ccd->loadCamera(); },
+                cmd.timeoutMs);
 
         case DeviceCommand::Type::Acquire:
         {
-            QElapsedTimer timer;
-            timer.start();
-            uint16_t buf[1024] = {};
-            bool ok = m_ccd->readFrame(buf);
-            if (timedOut(timer, cmd.timeoutMs))
-            {
-                emit error("CCD Acquire timeout or aborted");
-                return false;
-            }
+            auto buf = std::make_shared<std::vector<uint16_t>>(1024);
+            const bool ok = runBlocking(
+                [ccd = m_ccd, buf] { return ccd->readFrame(buf->data()); },
+                cmd.timeoutMs);
             if (!ok)
                 return false;
 
-            QVector<quint16> v(1024);
-            for (int i = 0; i < 1024; ++i)
-                v[i] = buf[i];
-            emit frameReady(v);
+            QVector<quint16> v(buf->begin(), buf->end());
+            emit frameReady(v, cmd.id);
             return true;
         }
 
