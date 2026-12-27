@@ -20,10 +20,12 @@ SOURCES += \
     devicethread.cpp \
     devicestate.cpp \
     hardwareconfig.cpp \
+    guiutils.cpp \
     logwindow.cpp \
     main.cpp \
     mainwindow.cpp \
     measengine.cpp \
+    paramconv.cpp \
     spectraldevices.cpp \
     viewer/SpectrumView.cpp \
     viewer/qcustomplot.cpp
@@ -41,10 +43,12 @@ HEADERS += \
     devicethread.h \
     devicestate.h \
     dllresolve.h \
+    guiutils.h \
     hardwareconfig.h \
     logwindow.h \
     mainwindow.h \
     measengine.h \
+    paramconv.h \
     spectraldevices.h \
     viewer/SpectrumView.h \
     viewer/qcustomplot.h

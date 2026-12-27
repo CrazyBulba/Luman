@@ -24,6 +24,11 @@ public:
 
     void setDeviceSettings(DeviceState* ptr);
 
+    // Thread-safe: reads the status published by the device thread.
+    DeviceStatus status(const QString& device) const;
+    // Reads DeviceState: call from the GUI thread only.
+    int acquireTimeoutMs() const;
+
     void startThreads();
     void shutdownThreads();
 
@@ -39,23 +44,27 @@ public:
     uint16_t ccdBuffer[1024] = {};
 
 public slots:
-    void setAll(const QString& device);
-    void setWL(const QString& device, double wl, int grat = 0);
-    void acquire();
+    void setAll(const QString& device, quint64 id = 0);
+    void readDispersion(const QString& device, int grat, quint64 id);
+    void setWL(const QString& device, double wl, int grat = 0, quint64 id = 0);
+    void acquire(quint64 id, int timeoutMs);
     void read(const QString& device);
     void initCCD();
     void abortAll();
 
 signals:
+    void deviceStatusChanged(const QString& device, DeviceStatus status);
     void commandFinished(const QString& device, quint64 id, bool success, const QString& description);
-    void frameReady(const QVector<quint16>& buffer);
+    void frameReady(const QVector<quint16>& buffer, quint64 id);
+    void valueReady(const QString& device, quint64 id, double value);
     void writeToLog(const QString& str);
     void error(const QString& message);
     void deviceHung(const QString& device, const QString& message);
+    void telemetry(const QString& device, const QVariantMap& values);
 
 private slots:
-    void onCommandFinished(quint64 id, bool success, const QString& description);
-    void onFrameReady(const QVector<quint16>& buffer);
+    void onCommandFinished(const QString& device, quint64 id, bool success, const QString& description);
+    void onFrameReady(const QVector<quint16>& buffer, quint64 id);
     void onSettingsRead(const QString& device, const QVariantMap& settings);
     void onDeviceLog(const QString& str);
     void onDeviceError(const QString& message);

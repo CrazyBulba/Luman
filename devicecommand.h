@@ -13,8 +13,27 @@ struct MotionTimeouts {
     int filter = 30000;
     int slit = 15000;
     int mirror = 15000;
+    int abortSettleMs = 300;   // pause after IsOperationFinished for ops it does not track
 };
 inline MotionTimeouts motionTimeouts;
+
+// CCD blocking operations, ms. Init is fixed; Acquire = exposure + acquireMarginMs.
+// Placeholders: to be replaced with values loaded from hardware.ini.
+struct CcdTimeouts {
+    int init = 60000;
+    int setAll = 10000;
+    int acquireFallback = 15000;
+    int acquireMarginMs = 5000;
+};
+inline CcdTimeouts ccdTimeouts;
+
+// Background health probe, run only while a device is Ready. Values in ms.
+// Placeholders: to be replaced with values loaded from hardware.ini.
+struct PollConfig {
+    int intervalMs = 3000;
+    int timeoutMs = 3000;
+};
+inline PollConfig pollConfig;
 
 /**
  * Command for a device thread (DM160 / MS7504 / CCD).
@@ -33,6 +52,8 @@ struct DeviceCommand
         Read,
         Acquire,
         Init,
+        ReadDispersion,
+        Poll,
         Free,
         Custom
     };
@@ -88,22 +109,26 @@ struct DeviceCommand
         return ms;
     }
 
-    static DeviceCommand setAll(const QString& dev, const QVariantMap& p) {
+    static DeviceCommand setAll(const QString& dev, const QVariantMap& p, quint64 id = 0) {
         DeviceCommand c;
         c.type = Type::SetAll;
         c.device = dev;
+        c.id = id;
         c.params = p;
         const int motion = motionTimeoutMs(p);
         if (motion > 0)
             c.timeoutMs = motion;
+        else if (dev == "HS101")
+            c.timeoutMs = ccdTimeouts.setAll;
         c.description = QString("setAll %1").arg(dev);
         return c;
     }
 
-    static DeviceCommand setWL(const QString& dev, double wl, int grat = 0) {
+    static DeviceCommand setWL(const QString& dev, double wl, int grat = 0, quint64 id = 0) {
         DeviceCommand c;
         c.type = Type::SetWL;
         c.device = dev;
+        c.id = id;
         c.params["WL"] = wl;
         c.params["GR"] = grat;
         c.timeoutMs = motionTimeouts.grating;
@@ -111,10 +136,11 @@ struct DeviceCommand
         return c;
     }
 
-    static DeviceCommand acquire(const QString& dev = "HS101", int timeoutMs = 15000) {
+    static DeviceCommand acquire(const QString& dev = "HS101", int timeoutMs = 15000, quint64 id = 0) {
         DeviceCommand c;
         c.type = Type::Acquire;
         c.device = dev;
+        c.id = id;
         c.timeoutMs = timeoutMs;
         c.description = "acquire";
         return c;
@@ -125,6 +151,16 @@ struct DeviceCommand
         c.type = Type::Read;
         c.device = dev;
         c.description = QString("read %1").arg(dev);
+        return c;
+    }
+
+    static DeviceCommand readDispersion(const QString& dev, int grat, quint64 id = 0) {
+        DeviceCommand c;
+        c.type = Type::ReadDispersion;
+        c.device = dev;
+        c.id = id;
+        c.params["GR"] = grat;
+        c.description = QString("read dispersion %1 grat %2").arg(dev).arg(grat);
         return c;
     }
 

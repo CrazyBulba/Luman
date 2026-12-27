@@ -6,10 +6,15 @@
 #include "QList"
 #include "logwindow.h"
 #include "hardwareconfig.h"
+#include "devicecommand.h"
+#include "guiutils.h"
+#include "paramconv.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QLabel>
 #include <QMessageBox>
+#include <QThread>
 
 #define log(msg) appendLog(QString(msg))
 
@@ -18,6 +23,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    qRegisterMetaType<ScanParams>("ScanParams");
     deviceManager = new SpectralDevices;
     deviceState = new DeviceState;
     m_logWindow = new LogWindow(this);
@@ -27,6 +33,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(deviceManager,&SpectralDevices::writeToLog,this,&MainWindow::appendLog);
     connect(deviceManager,&SpectralDevices::deviceHung,this,&MainWindow::onDeviceHung);
+    connect(deviceManager,&SpectralDevices::telemetry,this,&MainWindow::onTelemetry);
+    connect(deviceManager,&SpectralDevices::deviceStatusChanged,this,&MainWindow::onDeviceStatusChanged);
     connect(deviceManager, &SpectralDevices::frameReady, this, [this](const QVector<quint16>& buf) {
         QVector<double> x(buf.size()), y(buf.size());
         for (int i = 0; i < buf.size(); ++i) {
@@ -36,6 +44,24 @@ MainWindow::MainWindow(QWidget *parent)
         if (spectrumView)
             spectrumView->setLayer("Live", x, y);
     });
+
+    m_measThread = new QThread(this);
+    m_measEngine = new MeasEngine(deviceManager);
+    m_measEngine->moveToThread(m_measThread);
+    connect(m_measEngine, &MeasEngine::started,     this, &MainWindow::onScanStarted);
+    connect(m_measEngine, &MeasEngine::finished,    this, &MainWindow::onScanStopped);
+    connect(m_measEngine, &MeasEngine::aborted,     this, &MainWindow::onScanStopped);
+    connect(m_measEngine, &MeasEngine::spectrumFrameReady, this, &MainWindow::onSpectrumFrameReady);
+    connect(m_measEngine, &MeasEngine::logMessage,  this, &MainWindow::appendLog);
+    connect(m_measEngine, &MeasEngine::progress, this, [this](int current, int total) {
+        statusBar()->showMessage(QStringLiteral("Panorama %1 / %2").arg(current).arg(total));
+    });
+    connect(m_measEngine, &MeasEngine::error, this, [this](const QString& message) {
+        appendLog(QStringLiteral("ERROR: %1").arg(message));
+        statusBar()->showMessage(message);
+        onScanStopped();
+    });
+    m_measThread->start();
 
     connect(ui->lineEdit, &QLineEdit::returnPressed, this, &MainWindow::cmdSend);
     connect(ui->pushButton, &QPushButton::pressed, this, &MainWindow::cmdSend);
@@ -68,6 +94,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Comboboxes are already filled with 0-based items from HardwareConfig.
     // First item (index 0) corresponds to device position 1.
+
+    updateScanControls();
 }
 
 void MainWindow::blockInstrumentInterface()
@@ -112,6 +140,15 @@ void MainWindow::applyHardwareConfigToWidgets()
 
 MainWindow::~MainWindow()
 {
+    if (m_measEngine)
+        m_measEngine->requestAbort();
+    if (m_measThread) {
+        m_measThread->quit();
+        m_measThread->wait();
+    }
+    delete m_measEngine;
+    m_measEngine = nullptr;
+
     delete deviceManager;
     deviceManager = nullptr;
     delete deviceState;
@@ -339,6 +376,114 @@ void MainWindow::onDeviceStateChanged(const QString& deviceName, const QVariantM
 
 void MainWindow::on_startButton_clicked()
 {
+    if (!m_measEngine || m_scanRunning)
+        return;
+
+    if (deviceManager->status("MS7504") != DeviceStatus::Ready
+        || deviceManager->status("HS101") != DeviceStatus::Ready)
+        return;
+
+    const paramconv::TimeValue exposure =
+        paramconv::normalizeTime(ui->ccdExposure->value(), ui->ccdExposureUnit->currentIndex());
+    if (!exposure.ok) {
+        appendLog(QStringLiteral("ERROR: exposure does not fit into 0..65535 in the selected unit"));
+        return;
+    }
+    if (exposure.rounded)
+        appendLog(QStringLiteral("WARNING: exposure rounded to %1 (unit %2)").arg(exposure.value).arg(exposure.unit));
+
+    deviceState->setValue(QStringLiteral("HS101"), QStringLiteral("Exposure"), exposure.value);
+    deviceState->setValue(QStringLiteral("HS101"), QStringLiteral("ExpUnit"), exposure.unit);
+
+    ScanParams params;
+    params.mono = QStringLiteral("MS7504");
+    params.startWL = ui->wavelengthStart->value();
+    params.stopWL = ui->wavelengthStop->value();
+    params.acquireTimeoutMs = static_cast<int>(paramconv::timeToMs(exposure.value, exposure.unit))
+                              + ccdTimeouts.acquireMarginMs;
+
+    m_panoramaX.clear();
+    m_panoramaY.clear();
+    spectrumView->removeLayer("Panorama");
+
+    QMetaObject::invokeMethod(m_measEngine, "runWavelengthScan", Qt::QueuedConnection,
+                              Q_ARG(ScanParams, params));
+}
+
+void MainWindow::on_stopButton_clicked()
+{
+    if (m_measEngine)
+        m_measEngine->requestAbort();
+}
+
+void MainWindow::onScanStarted()
+{
+    m_scanRunning = true;
+    updateScanControls();
+}
+
+void MainWindow::onScanStopped()
+{
+    m_scanRunning = m_measEngine && m_measEngine->isRunning();
+    updateScanControls();
+}
+
+void MainWindow::onSpectrumFrameReady(const QVector<double>& wavelength, const QVector<double>& intensity)
+{
+    m_panoramaX += wavelength;
+    m_panoramaY += intensity;
+    spectrumView->setLayer("Panorama", m_panoramaX, m_panoramaY);
+}
+
+void MainWindow::onDeviceStatusChanged(const QString& device, DeviceStatus status)
+{
+    QString lampName;
+    if (device == "DM160")
+        lampName = QStringLiteral("DM_STATUS");
+    else if (device == "MS7504")
+        lampName = QStringLiteral("MS_STATUS");
+    else if (device == "HS101")
+        lampName = QStringLiteral("CCD1_STATUS");
+
+    if (lampName.isEmpty())
+        return;
+    if (auto* lamp = findChild<QLabel*>(lampName)) {
+        lamp->setStyleSheet(guiutils::lampStyle(status));
+        lamp->setToolTip(guiutils::lampTooltip(status));
+    }
+    updateScanControls();
+}
+
+void MainWindow::onTelemetry(const QString& device, const QVariantMap& values)
+{
+    if (device == "HS101") {
+        if (auto* temp = findChild<QLabel*>(QStringLiteral("CCD1_CFG_CURRTEMP")))
+            temp->setText(QString::number(values.value("CURRTEMP").toDouble(), 'f', 1));
+
+        const bool overheat = values.value("Overheat").toBool();
+        if (overheat && !m_overheatWarned)
+            appendLog(QStringLiteral("WARNING: camera overheat"));
+        m_overheatWarned = overheat;
+    } else if (device == "MS7504") {
+        const double wl = values.value("WL").toDouble();
+        const double expected = deviceState->deviceParamCurr("MS7504").value("WL").toDouble();
+        const bool mismatch = qAbs(wl - expected) > 0.01;
+        if (mismatch && !m_wlWarned)
+            appendLog(QStringLiteral("WARNING: MS7504 wavelength %1 differs from settings %2")
+                          .arg(wl, 0, 'f', 2).arg(expected, 0, 'f', 2));
+        m_wlWarned = mismatch;
+    }
+}
+
+void MainWindow::updateScanControls()
+{
+    if (!ui || !deviceManager)
+        return;
+
+    const bool devicesReady = deviceManager->status("MS7504") == DeviceStatus::Ready
+                              && deviceManager->status("HS101") == DeviceStatus::Ready;
+    ui->startButton->setEnabled(devicesReady && !m_scanRunning);
+    ui->stopButton->setEnabled(m_scanRunning);
 }
 
 void MainWindow::appendLog(const QString &str)

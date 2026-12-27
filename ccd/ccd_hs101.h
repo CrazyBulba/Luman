@@ -26,12 +26,16 @@ public:
     bool isOpen() const { return m_opened; }
     bool readFrame(uint16_t *ccdBuffer);
     QVariantMap readCCDParam();
+    // Health probe (ping + GetCameraState). Fills telemetry only; does not touch settings.
+    bool readCameraState(QVariantMap& telemetry);
 
     // High-level setters (log + error handling)
     bool setGain(double value);
     bool setOffset(double value);
     bool setCooling(bool on, int temperatureC = 0);
     bool setParameters(const TPSICameraParamsV2& params);
+    // Applies DeviceState keys of the camera (currently Exposure + ExpUnit) on top of the current parameters.
+    bool applySettings(const QVariantMap& settings);
 
 signals:
     void logStr(const QString &str);

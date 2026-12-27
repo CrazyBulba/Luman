@@ -4,17 +4,24 @@
 SpectralDevices::SpectralDevices(QObject *parent)
     : QObject(parent)
 {
+    qRegisterMetaType<DeviceStatus>("DeviceStatus");
+
     m_dm160  = new DeviceThread(DeviceThread::Kind::Mono, "DM160");
     m_ms7504 = new DeviceThread(DeviceThread::Kind::Mono, "MS7504");
     m_ccd    = new DeviceThread(DeviceThread::Kind::CCD,  "HS101");
 
     auto connectThread = [this](DeviceThread* t) {
-        connect(t, &DeviceThread::commandFinished, this, &SpectralDevices::onCommandFinished);
+        connect(t, &DeviceThread::statusChanged,   this, &SpectralDevices::deviceStatusChanged);
+        connect(t, &DeviceThread::commandFinished, this, [this, t](quint64 id, bool success, const QString& description) {
+            onCommandFinished(t->deviceName(), id, success, description);
+        });
         connect(t, &DeviceThread::frameReady,      this, &SpectralDevices::onFrameReady);
+        connect(t, &DeviceThread::valueReady,      this, &SpectralDevices::valueReady);
         connect(t, &DeviceThread::settingsRead,    this, &SpectralDevices::onSettingsRead);
         connect(t, &DeviceThread::logMessage,      this, &SpectralDevices::onDeviceLog);
         connect(t, &DeviceThread::error,           this, &SpectralDevices::onDeviceError);
         connect(t, &DeviceThread::deviceHung,      this, &SpectralDevices::deviceHung);
+        connect(t, &DeviceThread::telemetry,       this, &SpectralDevices::telemetry);
     };
 
     connectThread(m_dm160);
@@ -34,6 +41,12 @@ SpectralDevices::~SpectralDevices()
 void SpectralDevices::setDeviceSettings(DeviceState* ptr)
 {
     m_state = ptr;
+}
+
+DeviceStatus SpectralDevices::status(const QString& device) const
+{
+    auto* t = threadFor(device);
+    return t ? t->status() : DeviceStatus::NotInit;
 }
 
 void SpectralDevices::startThreads()
@@ -62,7 +75,7 @@ DeviceThread* SpectralDevices::threadFor(const QString& device) const
     return nullptr;
 }
 
-void SpectralDevices::setAll(const QString& device)
+void SpectralDevices::setAll(const QString& device, quint64 id)
 {
     if (!m_state)
     {
@@ -76,10 +89,10 @@ void SpectralDevices::setAll(const QString& device)
         emit error(QString("setAll: unknown device %1").arg(device));
         return;
     }
-    t->enqueue(DeviceCommand::setAll(device, params));
+    t->enqueue(DeviceCommand::setAll(device, params, id));
 }
 
-void SpectralDevices::setWL(const QString& device, double wl, int grat)
+void SpectralDevices::setWL(const QString& device, double wl, int grat, quint64 id)
 {
     auto* t = threadFor(device);
     if (!t)
@@ -87,12 +100,33 @@ void SpectralDevices::setWL(const QString& device, double wl, int grat)
         emit error(QString("setWL: unknown device %1").arg(device));
         return;
     }
-    t->enqueue(DeviceCommand::setWL(device, wl, grat));
+    t->enqueue(DeviceCommand::setWL(device, wl, grat, id));
 }
 
-void SpectralDevices::acquire()
+int SpectralDevices::acquireTimeoutMs() const
 {
-    m_ccd->enqueue(DeviceCommand::acquire("HS101"));
+    if (!m_state)
+        return ccdTimeouts.acquireFallback;
+    const QVariantMap cam = m_state->deviceParamCurr("HS101");
+    if (!cam.contains("Exposure"))
+        return ccdTimeouts.acquireFallback;
+    return cam.value("Exposure").toInt() + ccdTimeouts.acquireMarginMs;
+}
+
+void SpectralDevices::readDispersion(const QString& device, int grat, quint64 id)
+{
+    auto* t = threadFor(device);
+    if (!t)
+    {
+        emit error(QString("readDispersion: unknown device %1").arg(device));
+        return;
+    }
+    t->enqueue(DeviceCommand::readDispersion(device, grat, id));
+}
+
+void SpectralDevices::acquire(quint64 id, int timeoutMs)
+{
+    m_ccd->enqueue(DeviceCommand::acquire("HS101", timeoutMs, id));
 }
 
 void SpectralDevices::read(const QString& device)
@@ -104,7 +138,7 @@ void SpectralDevices::read(const QString& device)
 
 void SpectralDevices::initCCD()
 {
-    m_ccd->enqueue(DeviceCommand::init("HS101"));
+    m_ccd->enqueue(DeviceCommand::init("HS101", ccdTimeouts.init));
 }
 
 void SpectralDevices::abortAll()
@@ -115,18 +149,18 @@ void SpectralDevices::abortAll()
     emit writeToLog("Abort sent to all device threads");
 }
 
-void SpectralDevices::onCommandFinished(quint64 id, bool success, const QString& description)
+void SpectralDevices::onCommandFinished(const QString& device, quint64 id, bool success, const QString& description)
 {
-    emit commandFinished(QString(), id, success, description);
+    emit commandFinished(device, id, success, description);
     emit writeToLog(QString("Cmd done: %1 (%2)").arg(description, success ? "OK" : "FAIL"));
 }
 
-void SpectralDevices::onFrameReady(const QVector<quint16>& buffer)
+void SpectralDevices::onFrameReady(const QVector<quint16>& buffer, quint64 id)
 {
     const int n = qMin(buffer.size(), 1024);
     for (int i = 0; i < n; ++i)
         ccdBuffer[i] = buffer[i];
-    emit frameReady(buffer);
+    emit frameReady(buffer, id);
 }
 
 void SpectralDevices::onSettingsRead(const QString& device, const QVariantMap& settings)
@@ -179,7 +213,7 @@ bool SpectralDevices::readAllDevices()
 
 void SpectralDevices::readFrame()
 {
-    acquire();
+    acquire(0, acquireTimeoutMs());
 }
 
 bool SpectralDevices::setCurrWL(const QString& device, int wl)

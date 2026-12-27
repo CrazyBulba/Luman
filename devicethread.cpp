@@ -8,6 +8,7 @@
 #include <QThread>
 #include <algorithm>
 #include <memory>
+#include <vector>
 #include <windows.h>
 
 DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent)
@@ -62,6 +63,7 @@ void DeviceThread::enqueue(const DeviceCommand& cmd)
         {
             m_queue.clear();
             m_abortFlag.storeRelease(1);
+            m_pollPending.storeRelease(0);
         }
 
         auto it = std::find_if(m_queue.begin(), m_queue.end(),
@@ -101,6 +103,17 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
                 ++it;
             }
         }
+        if (m_settling && !m_hung)
+        {
+            DeviceCommand settle;
+            settle.type = DeviceCommand::Type::Custom;
+            settle.priority = DeviceCommand::Priority::High;
+            settle.device = m_deviceName;
+            settle.description = "settle after abort";
+            settle.action = [this] { settleAfterAbort(); };
+            enqueue(settle);
+        }
+        m_settling = false;
         worker->deleteLater();
     });
     worker->start();
@@ -111,6 +124,7 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
     {
         if (m_abortFlag.loadAcquire())
         {
+            m_settling = true;
             emit error(QString("%1: operation aborted, device may still be moving").arg(m_deviceName));
             return false;
         }
@@ -130,6 +144,97 @@ bool DeviceThread::runBlocking(const std::function<bool()>& fn, int timeoutMs)
     return *result;
 }
 
+void DeviceThread::setStatus(DeviceStatus s)
+{
+    if (status() == s)
+        return;
+    m_status.storeRelease(static_cast<int>(s));
+    emit statusChanged(m_deviceName, s);
+}
+
+void DeviceThread::settleAfterAbort()
+{
+    if (m_kind == Kind::Mono && m_mono)
+    {
+        runBlocking(
+            [mono = m_mono] { return mono->waitForDevice(motionTimeouts.grating); },
+            motionTimeouts.grating);
+        if (m_hung || m_worker)
+            return;
+
+        QThread::msleep(motionTimeouts.abortSettleMs);
+        if (!m_abortedInit)
+            emit settingsRead(m_deviceName, m_mono->getSpectrDeviceCfg());
+    }
+
+    setStatus(m_abortedInit ? DeviceStatus::NotInit : DeviceStatus::Ready);
+    m_abortedInit = false;
+}
+
+void DeviceThread::onPollTick()
+{
+    if (status() != DeviceStatus::Ready || m_hung || m_worker)
+        return;
+    if (!m_pollPending.testAndSetAcquire(0, 1))
+        return;
+
+    DeviceCommand poll;
+    poll.type = DeviceCommand::Type::Poll;
+    poll.priority = DeviceCommand::Priority::Low;
+    poll.device = m_deviceName;
+    poll.timeoutMs = pollConfig.timeoutMs;
+    poll.description = "poll";
+    enqueue(poll);
+}
+
+void DeviceThread::pollDevice()
+{
+    if (m_kind == Kind::CCD && m_ccd)
+    {
+        auto telem = std::make_shared<QVariantMap>();
+        const bool ok = runBlocking(
+            [ccd = m_ccd, telem] { return ccd->readCameraState(*telem); },
+            pollConfig.timeoutMs);
+        if (ok)
+        {
+            emit telemetry(m_deviceName, *telem);
+        }
+        else if (!m_hung && !m_worker)
+        {
+            emit logMessage(QString("%1: poll failed, connection lost").arg(m_deviceName));
+            setStatus(DeviceStatus::Lost);
+        }
+        return;
+    }
+
+    if (m_kind == Kind::Mono && m_mono)
+    {
+        const bool connected = runBlocking(
+            [mono = m_mono] { return mono->checkConnection(); },
+            pollConfig.timeoutMs);
+        if (!connected)
+        {
+            if (!m_hung && !m_worker)
+            {
+                emit logMessage(QString("%1: poll failed, connection lost").arg(m_deviceName));
+                setStatus(DeviceStatus::Lost);
+            }
+            return;
+        }
+
+        auto wl = std::make_shared<float>(0.0f);
+        const bool ok = runBlocking(
+            [mono = m_mono, wl] { return mono->getWaveLength(0, wl.get()); },
+            pollConfig.timeoutMs);
+        if (ok)
+        {
+            QVariantMap telem;
+            telem.insert("WL", static_cast<double>(*wl));
+            emit telemetry(m_deviceName, telem);
+        }
+    }
+}
+
 void DeviceThread::onThreadStarted()
 {
     if (m_kind == Kind::Mono)
@@ -137,11 +242,19 @@ void DeviceThread::onThreadStarted()
     else
         m_ccd = new CCD_HS101;
 
+    m_pollTimer = new QTimer(this);
+    m_pollTimer->setInterval(pollConfig.intervalMs);
+    connect(m_pollTimer, &QTimer::timeout, this, &DeviceThread::onPollTick);
+    m_pollTimer->start();
+
     emit logMessage(QString("DeviceThread %1 started").arg(m_deviceName));
 }
 
 void DeviceThread::onThreadFinished()
 {
+    if (m_pollTimer)
+        m_pollTimer->stop();
+
     if (m_worker && m_worker->isRunning())
     {
         qWarning() << m_deviceName << "hung operation still running, device objects not released";
@@ -176,19 +289,38 @@ void DeviceThread::processNext()
             continue;
         }
 
+        if (cmd.type == DeviceCommand::Type::Poll)
+        {
+            m_pollPending.storeRelease(0);
+            if (status() == DeviceStatus::Ready && !m_hung && !m_worker && !m_abortFlag.loadAcquire())
+                pollDevice();
+            continue;
+        }
+
         if (m_abortFlag.loadAcquire())
         {
             emit commandFinished(cmd.id, false, "Skipped (abort)");
             continue;
         }
 
-        if (m_hung && cmd.type != DeviceCommand::Type::Load)
+        const bool recovery = cmd.type == DeviceCommand::Type::Load
+                              || (m_kind == Kind::CCD && cmd.type == DeviceCommand::Type::Init);
+        if (m_hung && !recovery)
         {
             emit commandFinished(cmd.id, false, "Rejected: device hung, run init");
             continue;
         }
+        if (status() == DeviceStatus::Lost && !recovery)
+        {
+            emit commandFinished(cmd.id, false, "Rejected: connection lost, run init");
+            continue;
+        }
 
         emit logMessage(QString("Exec: %1").arg(cmd.description));
+
+        const bool initCmd = cmd.type == DeviceCommand::Type::Load || cmd.type == DeviceCommand::Type::Init;
+        const DeviceStatus prev = status();
+        setStatus(DeviceStatus::Busy);
 
         bool ok = false;
         try {
@@ -198,6 +330,13 @@ void DeviceThread::processNext()
             ok = false;
         }
 
+        if (m_hung)
+            setStatus(DeviceStatus::Hung);
+        else if (m_worker)
+            m_abortedInit = m_abortedInit || initCmd;
+        else if (status() == DeviceStatus::Busy)
+            setStatus(initCmd ? (ok ? DeviceStatus::Ready : DeviceStatus::NotInit) : prev);
+
         emit commandFinished(cmd.id, ok, cmd.description);
     }
 
@@ -206,10 +345,6 @@ void DeviceThread::processNext()
 
 bool DeviceThread::execute(const DeviceCommand& cmd)
 {
-    auto timedOut = [&](QElapsedTimer& t, int limit) {
-        return m_abortFlag.loadAcquire() || t.elapsed() > limit;
-    };
-
     if (m_kind == Kind::Mono && m_mono)
     {
         switch (cmd.type)
@@ -315,6 +450,15 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
                 [mono = m_mono, timeout = cmd.timeoutMs] { return mono->waitForDevice(timeout); },
                 cmd.timeoutMs);
 
+        case DeviceCommand::Type::ReadDispersion:
+        {
+            float nmPerPixel = 0.0f;
+            const bool ok = m_mono->getDispersion(cmd.params.value("GR", 0).toInt(), &nmPerPixel);
+            if (ok)
+                emit valueReady(m_deviceName, cmd.id, nmPerPixel);
+            return ok;
+        }
+
         case DeviceCommand::Type::Read:
         {
             const QVariantMap cfg = m_mono->getSpectrDeviceCfg();
@@ -333,37 +477,49 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         switch (cmd.type)
         {
         case DeviceCommand::Type::Init:
-        {
-            QElapsedTimer timer;
-            timer.start();
-            bool ok = m_ccd->loadDll() && m_ccd->loadCamera();
-            if (timedOut(timer, cmd.timeoutMs))
+            if (m_hung)
             {
-                emit error("CCD Init timeout or aborted");
-                return false;
+                if (m_worker)
+                {
+                    emit error(QString("%1: busy, previous operation still running").arg(m_deviceName));
+                    return false;
+                }
+                delete m_ccd;
+                m_ccd = new CCD_HS101;
+                m_hung = false;
+                emit logMessage(QString("%1: camera object recreated after hang").arg(m_deviceName));
             }
-            return ok;
-        }
+            return runBlocking(
+                [ccd = m_ccd] { return ccd->loadDll() && ccd->loadCamera(); },
+                cmd.timeoutMs);
 
         case DeviceCommand::Type::Acquire:
         {
-            QElapsedTimer timer;
-            timer.start();
-            uint16_t buf[1024] = {};
-            bool ok = m_ccd->readFrame(buf);
-            if (timedOut(timer, cmd.timeoutMs))
-            {
-                emit error("CCD Acquire timeout or aborted");
-                return false;
-            }
+            auto buf = std::make_shared<std::vector<uint16_t>>(1024);
+            const bool ok = runBlocking(
+                [ccd = m_ccd, buf] { return ccd->readFrame(buf->data()); },
+                cmd.timeoutMs);
             if (!ok)
                 return false;
 
-            QVector<quint16> v(1024);
-            for (int i = 0; i < 1024; ++i)
-                v[i] = buf[i];
-            emit frameReady(v);
+            QVector<quint16> v(buf->begin(), buf->end());
+            emit frameReady(v, cmd.id);
             return true;
+        }
+
+        case DeviceCommand::Type::SetAll:
+        {
+            const QVariantMap s = cmd.params;
+            const bool applied = runBlocking(
+                [ccd = m_ccd, s] { return ccd->applySettings(s); },
+                cmd.timeoutMs);
+            if (!applied)
+                return false;
+
+            const QVariantMap cfg = m_ccd->readCCDParam();
+            emit settingsRead(m_deviceName, cfg);
+            emit logMessage(QString("SetAll %1: readback %2 keys").arg(m_deviceName).arg(cfg.size()));
+            return !cfg.isEmpty();
         }
 
         case DeviceCommand::Type::Read:
