@@ -2,6 +2,14 @@
 <ui version="4.0">
  <class>SpectrumView</class>
  <widget class="QWidget" name="SpectrumView">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>960</width>
+    <height>316</height>
+   </rect>
+  </property>
   <layout class="QVBoxLayout" name="VWR_mainLayout">
    <property name="leftMargin">
     <number>4</number>
@@ -17,32 +25,6 @@
    </property>
    <item>
     <layout class="QHBoxLayout" name="VWR_topBar">
-     <item>
-      <widget class="QLabel" name="VWR_axisLabel">
-       <property name="text">
-        <string>Ось X:</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QComboBox" name="VWR_axisModeCombo">
-       <item>
-        <property name="text">
-         <string>nm</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>pixel</string>
-        </property>
-       </item>
-       <item>
-        <property name="text">
-         <string>cm⁻¹</string>
-        </property>
-       </item>
-      </widget>
-     </item>
      <item>
       <spacer name="VWR_topSpacer">
        <property name="orientation">
@@ -75,107 +57,141 @@
     </layout>
    </item>
    <item>
-    <widget class="QCustomPlot" name="VWR_plot"/>
+    <widget class="QCustomPlot" name="VWR_plot" native="true"/>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="VWR_bottom">
+    <layout class="QHBoxLayout" name="VWR_rangeRow">
+     <property name="leftMargin">
+      <number>5</number>
+     </property>
+     <property name="topMargin">
+      <number>5</number>
+     </property>
+     <property name="rightMargin">
+      <number>5</number>
+     </property>
+     <property name="bottomMargin">
+      <number>5</number>
+     </property>
      <item>
-      <widget class="QGroupBox" name="VWR_layersBox">
-       <property name="title">
-        <string>Слои</string>
+      <widget class="QLabel" name="VWR_xRangeLabel">
+       <property name="text">
+        <string>X min / max</string>
        </property>
-       <layout class="QVBoxLayout" name="VWR_layersLay">
-        <item>
-         <widget class="QListWidget" name="VWR_layersList">
-          <property name="maximumSize">
-           <size>
-            <width>180</width>
-            <height>16777215</height>
-           </size>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <layout class="QHBoxLayout" name="VWR_btnLay">
-          <item>
-           <widget class="QPushButton" name="VWR_btnRemove">
-            <property name="text">
-             <string>Удалить</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="VWR_btnClear">
-            <property name="text">
-             <string>Очистить</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </item>
-       </layout>
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="VWR_scaleBox">
-       <property name="title">
-        <string>Масштаб</string>
+      <widget class="QLineEdit" name="VWR_xMinEdit">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
        </property>
-       <layout class="QFormLayout" name="VWR_scaleForm">
-        <item row="0" column="0">
-         <widget class="QLabel" name="VWR_xRangeLabel">
-          <property name="text">
-           <string>X min / max</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="1">
-         <widget class="QLineEdit" name="VWR_xMinEdit">
-          <property name="placeholderText">
-           <string>min</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QLineEdit" name="VWR_xMaxEdit">
-          <property name="placeholderText">
-           <string>max</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0">
-         <widget class="QLabel" name="VWR_yRangeLabel">
-          <property name="text">
-           <string>Y min / max</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="1">
-         <widget class="QLineEdit" name="VWR_yMinEdit">
-          <property name="placeholderText">
-           <string>min</string>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="1">
-         <widget class="QLineEdit" name="VWR_yMaxEdit">
-          <property name="placeholderText">
-           <string>max</string>
-          </property>
-         </widget>
-        </item>
-        <item row="4" column="0" colspan="2">
-         <widget class="QPushButton" name="VWR_btnAuto">
-          <property name="text">
-           <string>Автомасштаб</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
+       <property name="minimumSize">
+        <size>
+         <width>50</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>70</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="placeholderText">
+        <string>min</string>
+       </property>
       </widget>
      </item>
      <item>
-      <spacer name="VWR_bottomSpacer">
+      <widget class="QLineEdit" name="VWR_xMaxEdit">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>70</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="placeholderText">
+        <string>max</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="Line" name="VWR_separatorY">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="VWR_yRangeLabel">
+       <property name="text">
+        <string>Y min / max</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="VWR_yMinEdit">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>70</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="placeholderText">
+        <string>min</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="VWR_yMaxEdit">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>70</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="placeholderText">
+        <string>max</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="VWR_btnAuto">
+       <property name="text">
+        <string>Автомасштаб</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="Line" name="line">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="horizontalSpacer">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>
        </property>
@@ -186,6 +202,152 @@
         </size>
        </property>
       </spacer>
+     </item>
+     <item>
+      <widget class="Line" name="VWR_separatorAxis">
+       <property name="orientation">
+        <enum>Qt::Vertical</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="VWR_axisLabel">
+       <property name="text">
+        <string>Ось X:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="VWR_axisModeCombo">
+       <item>
+        <property name="text">
+         <string>nm</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>pixel</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>cm⁻¹</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="VWR_bottom">
+     <item>
+      <widget class="QGroupBox" name="VWR_layersBox">
+       <property name="title">
+        <string>Слои</string>
+       </property>
+       <layout class="QHBoxLayout" name="VWR_layersRow">
+        <item>
+         <layout class="QVBoxLayout" name="VWR_layersButtons">
+          <item>
+           <widget class="QPushButton" name="VWR_btnAdd">
+            <property name="text">
+             <string>Добавить</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="VWR_btnSave">
+            <property name="text">
+             <string>Сохранить</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="VWR_btnClear">
+            <property name="text">
+             <string>Очистить</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="VWR_btnRemove">
+            <property name="text">
+             <string>Удалить</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="VWR_btnUp">
+            <property name="text">
+             <string>Вверх</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="VWR_btnDown">
+            <property name="text">
+             <string>Вниз</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="VWR_layersSpacer">
+            <property name="orientation">
+             <enum>Qt::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>40</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </item>
+        <item>
+         <widget class="QTableWidget" name="VWR_layersList">
+          <property name="maximumSize">
+           <size>
+            <width>16777215</width>
+            <height>16777215</height>
+           </size>
+          </property>
+          <property name="editTriggers">
+           <set>QAbstractItemView::DoubleClicked|QAbstractItemView::EditKeyPressed</set>
+          </property>
+          <property name="dragEnabled">
+           <bool>false</bool>
+          </property>
+          <property name="dragDropMode">
+           <enum>QAbstractItemView::NoDragDrop</enum>
+          </property>
+          <property name="selectionMode">
+           <enum>QAbstractItemView::SingleSelection</enum>
+          </property>
+          <property name="selectionBehavior">
+           <enum>QAbstractItemView::SelectRows</enum>
+          </property>
+          <property name="dropIndicatorShown" stdset="0">
+           <bool>false</bool>
+          </property>
+          <attribute name="verticalHeaderVisible">
+           <bool>false</bool>
+          </attribute>
+          <column>
+           <property name="text">
+            <string>Слой</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Видимость</string>
+           </property>
+          </column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
      </item>
     </layout>
    </item>
