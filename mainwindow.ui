@@ -152,13 +152,13 @@
      <item>
       <widget class="QTabWidget" name="PU_Tabs">
        <property name="currentIndex">
-        <number>1</number>
+        <number>0</number>
        </property>
        <widget class="QWidget" name="PU_P1">
         <attribute name="title">
          <string>Single</string>
         </attribute>
-        <layout class="QFormLayout" name="PU_P1_Layout">
+        <layout class="QGridLayout" name="gridLayout_3">
          <item row="0" column="0">
           <widget class="QLabel" name="PU_P1_ExposLabel">
            <property name="text">
@@ -166,17 +166,7 @@
            </property>
           </widget>
          </item>
-         <item row="0" column="1"><layout class="QHBoxLayout" name="PU_P1_ExposLayout"><item>
-          <widget class="QDoubleSpinBox" name="PU_P1_ExposValue"><property name="decimals"><number>3</number></property><property name="maximum"><double>600000</double></property><property name="value"><double>100</double></property></widget>
-         </item><item><widget class="QComboBox" name="PU_P1_ExposUnit"><item><property name="text"><string>ns</string></property></item><item><property name="text"><string>us</string></property></item><item><property name="text"><string>ms</string></property></item><item><property name="text"><string>s</string></property></item><item><property name="text"><string>min</string></property></item><item><property name="text"><string>hours</string></property></item></widget></item></layout></item>
-         <item row="1" column="0">
-          <widget class="QLabel" name="PU_P1_WavelengthRangeLabel">
-           <property name="text">
-            <string>Wavelength range, nm:</string>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="1">
+         <item row="3" column="1" colspan="2">
           <widget class="QDoubleSpinBox" name="PU_P1_WavelengthStart">
            <property name="decimals">
             <number>1</number>
@@ -189,18 +179,98 @@
            </property>
           </widget>
          </item>
-         <item row="2" column="0">
+         <item row="5" column="0">
           <widget class="QCheckBox" name="PU_P1_BackgroundCorrection">
            <property name="text">
             <string>Background (dark)</string>
            </property>
           </widget>
          </item>
+         <item row="0" column="2">
+          <widget class="QComboBox" name="PU_P1_ExposUnit">
+           <item>
+            <property name="text">
+             <string>ns</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>us</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>ms</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>min</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>hours</string>
+            </property>
+           </item>
+          </widget>
+         </item>
          <item row="3" column="0">
+          <widget class="QLabel" name="PU_P1_WavelengthRangeLabel">
+           <property name="text">
+            <string>Wavelength, nm:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="6" column="0">
           <widget class="QPushButton" name="PU_P1_StartButton">
            <property name="text">
             <string>▶  Start</string>
            </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QDoubleSpinBox" name="PU_P1_ExposValue">
+           <property name="decimals">
+            <number>3</number>
+           </property>
+           <property name="maximum">
+            <double>600000.000000000000000</double>
+           </property>
+           <property name="value">
+            <double>100.000000000000000</double>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="0">
+          <widget class="QLabel" name="label_12">
+           <property name="text">
+            <string>Mode</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="1" colspan="2">
+          <widget class="QComboBox" name="PU_P1_SCANMODE">
+           <item>
+            <property name="text">
+             <string>LIMIT</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>CONT</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>SINGLE</string>
+            </property>
+           </item>
           </widget>
          </item>
         </layout>
@@ -217,7 +287,38 @@
            </property>
            <layout class="QGridLayout" name="PU_P2_MeasurementGrid">
             <item row="2" column="3">
-             <widget class="QComboBox" name="PU_P2_ExposUnit"><item><property name="text"><string>ns</string></property></item><item><property name="text"><string>us</string></property></item><item><property name="text"><string>ms</string></property></item><item><property name="text"><string>s</string></property></item><item><property name="text"><string>min</string></property></item><item><property name="text"><string>hours</string></property></item></widget>
+             <widget class="QComboBox" name="PU_P2_ExposUnit">
+              <item>
+               <property name="text">
+                <string>ns</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>us</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>ms</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>s</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>min</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>hours</string>
+               </property>
+              </item>
+             </widget>
             </item>
             <item row="2" column="0">
              <widget class="QLabel" name="PU_P2_ExposLabel">
@@ -292,7 +393,17 @@
              </widget>
             </item>
             <item row="2" column="1" colspan="2">
-             <widget class="QDoubleSpinBox" name="PU_P2_ExposValue"><property name="decimals"><number>3</number></property><property name="maximum"><double>600000</double></property><property name="value"><double>100</double></property></widget>
+             <widget class="QDoubleSpinBox" name="PU_P2_ExposValue">
+              <property name="decimals">
+               <number>3</number>
+              </property>
+              <property name="maximum">
+               <double>600000.000000000000000</double>
+              </property>
+              <property name="value">
+               <double>100.000000000000000</double>
+              </property>
+             </widget>
             </item>
             <item row="0" column="1">
              <widget class="QDoubleSpinBox" name="PU_P2_WavelengthStart">
@@ -964,7 +1075,38 @@
         </attribute>
         <layout class="QGridLayout" name="gridLayout_2">
          <item row="0" column="2">
-          <widget class="QComboBox" name="CCD1_CFG_ExpUnit"><item><property name="text"><string>ns</string></property></item><item><property name="text"><string>us</string></property></item><item><property name="text"><string>ms</string></property></item><item><property name="text"><string>s</string></property></item><item><property name="text"><string>min</string></property></item><item><property name="text"><string>hours</string></property></item></widget>
+          <widget class="QComboBox" name="CCD1_CFG_ExpUnit">
+           <item>
+            <property name="text">
+             <string>ns</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>us</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>ms</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>s</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>min</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>hours</string>
+            </property>
+           </item>
+          </widget>
          </item>
          <item row="0" column="0">
           <widget class="QLabel" name="label_10">
@@ -974,7 +1116,17 @@
           </widget>
          </item>
          <item row="0" column="1">
-          <widget class="QDoubleSpinBox" name="CCD1_CFG_Exposure"><property name="decimals"><number>3</number></property><property name="maximum"><double>600000</double></property><property name="value"><double>100</double></property></widget>
+          <widget class="QDoubleSpinBox" name="CCD1_CFG_Exposure">
+           <property name="decimals">
+            <number>3</number>
+           </property>
+           <property name="maximum">
+            <double>600000.000000000000000</double>
+           </property>
+           <property name="value">
+            <double>100.000000000000000</double>
+           </property>
+          </widget>
          </item>
         </layout>
        </widget>

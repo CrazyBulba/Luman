@@ -52,6 +52,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_measEngine, &MeasEngine::finished,    this, &MainWindow::onScanStopped);
     connect(m_measEngine, &MeasEngine::aborted,     this, &MainWindow::onScanStopped);
     connect(m_measEngine, &MeasEngine::spectrumFrameReady, this, &MainWindow::onSpectrumFrameReady);
+    connect(m_measEngine, &MeasEngine::singleFrameReady, this, &MainWindow::onSingleFrameReady);
     connect(m_measEngine, &MeasEngine::logMessage,  this, &MainWindow::appendLog);
     connect(m_measEngine, &MeasEngine::progress, this, [this](int current, int total) {
         statusBar()->showMessage(QStringLiteral("Panorama %1 / %2").arg(current).arg(total));
@@ -374,6 +375,35 @@ void MainWindow::onDeviceStateChanged(const QString& deviceName, const QVariantM
     }
 }
 
+void MainWindow::on_PU_P1_StartButton_clicked()
+{
+    if (!m_measEngine || m_scanRunning)
+        return;
+
+    if (deviceManager->status("MS7504") != DeviceStatus::Ready
+        || deviceManager->status("HS101") != DeviceStatus::Ready)
+        return;
+
+    const paramconv::TimeValue exposure =
+        paramconv::normalizeTime(ui->PU_P1_ExposValue->value(), ui->PU_P1_ExposUnit->currentIndex());
+    if (!exposure.ok) {
+        appendLog(QStringLiteral("ERROR: exposure does not fit into 0..65535 in the selected unit"));
+        return;
+    }
+    if (exposure.rounded)
+        appendLog(QStringLiteral("WARNING: exposure rounded to %1 (unit %2)").arg(exposure.value).arg(exposure.unit));
+
+    deviceState->setValue(QStringLiteral("HS101"), QStringLiteral("Exposure"), exposure.value);
+    deviceState->setValue(QStringLiteral("HS101"), QStringLiteral("ExpUnit"), exposure.unit);
+    deviceState->setValue(QStringLiteral("MS7504"), QStringLiteral("WL"), ui->PU_P1_WavelengthStart->value());
+
+    const int acquireTimeoutMs = static_cast<int>(paramconv::timeToMs(exposure.value, exposure.unit))
+                                 + ccdTimeouts.acquireMarginMs;
+
+    QMetaObject::invokeMethod(m_measEngine, "runSingleFrame", Qt::QueuedConnection,
+                              Q_ARG(int, acquireTimeoutMs));
+}
+
 void MainWindow::on_PU_P2_StartButton_clicked()
 {
     if (!m_measEngine || m_scanRunning)
@@ -435,6 +465,19 @@ void MainWindow::onSpectrumFrameReady(const QVector<double>& wavelength, const Q
     spectrumView->setLayer("Panorama", m_panoramaX, m_panoramaY);
 }
 
+void MainWindow::onSingleFrameReady(const QVector<quint16>& frame)
+{
+    QVector<double> x(frame.size()), y(frame.size());
+    for (int i = 0; i < frame.size(); ++i) {
+        x[i] = i + 1;
+        y[i] = frame[i];
+    }
+    if (!spectrumView->setCurrentLayerData(x, y)) {
+        appendLog(QStringLiteral("WARNING: no layer selected in viewer, frame goes to layer \"Frame\""));
+        spectrumView->setLayer(QStringLiteral("Frame"), x, y);
+    }
+}
+
 void MainWindow::onDeviceStatusChanged(const QString& device, DeviceStatus status)
 {
     QString lampName;
@@ -482,6 +525,7 @@ void MainWindow::updateScanControls()
 
     const bool devicesReady = deviceManager->status("MS7504") == DeviceStatus::Ready
                               && deviceManager->status("HS101") == DeviceStatus::Ready;
+    ui->PU_P1_StartButton->setEnabled(devicesReady && !m_scanRunning);
     ui->PU_P2_StartButton->setEnabled(devicesReady && !m_scanRunning);
     ui->PU_P2_StopButton->setEnabled(m_scanRunning);
 }

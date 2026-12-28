@@ -29,6 +29,7 @@ public:
 
 
 private slots:
+    void on_PU_P1_StartButton_clicked();
     void on_PU_P2_StartButton_clicked();
     void on_PU_P2_StopButton_clicked();
 
@@ -62,6 +63,7 @@ private slots:
     void onScanStarted();
     void onScanStopped();
     void onSpectrumFrameReady(const QVector<double>& wavelength, const QVector<double>& intensity);
+    void onSingleFrameReady(const QVector<quint16>& frame);
 
 protected:
     void closeEvent(QCloseEvent *event) override;

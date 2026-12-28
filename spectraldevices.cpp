@@ -1,4 +1,5 @@
 #include "spectraldevices.h"
+#include "paramconv.h"
 #include <QDebug>
 
 SpectralDevices::SpectralDevices(QObject *parent)
@@ -108,9 +109,11 @@ int SpectralDevices::acquireTimeoutMs() const
     if (!m_state)
         return ccdTimeouts.acquireFallback;
     const QVariantMap cam = m_state->deviceParamCurr("HS101");
-    if (!cam.contains("Exposure"))
+    if (!cam.contains("Exposure") || !cam.contains("ExpUnit"))
         return ccdTimeouts.acquireFallback;
-    return cam.value("Exposure").toInt() + ccdTimeouts.acquireMarginMs;
+    const double exposureMs = paramconv::timeToMs(static_cast<uint16_t>(cam.value("Exposure").toUInt()),
+                                                  static_cast<uint16_t>(cam.value("ExpUnit").toUInt()));
+    return static_cast<int>(exposureMs) + ccdTimeouts.acquireMarginMs;
 }
 
 void SpectralDevices::readDispersion(const QString& device, int grat, quint64 id)

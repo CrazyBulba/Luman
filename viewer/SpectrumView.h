@@ -39,6 +39,8 @@ public:
     void removeLayer(const QString& id);
     void clearLayers();
     void setLayerVisible(const QString& id, bool visible);
+    bool setCurrentLayerData(const QVector<double>& x_nm, const QVector<double>& y);
+    QString currentLayerId() const;
     void autoScale();
 
     // Для режима pixel (если нужно)
@@ -68,7 +70,6 @@ private:
     void moveLayer(const QString& id, int delta);
     void selectLayer(const QString& id);
     void syncTableVisibility(const QString& id, bool visible);
-    QString currentLayerId() const;
     QString layerIdAtRow(int row) const;
     bool isNameTaken(const QString& name, const QString& exceptId) const;
     QVector<double> convertX(const QVector<double>& x_nm) const;

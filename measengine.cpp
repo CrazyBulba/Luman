@@ -249,3 +249,76 @@ void MeasEngine::runWavelengthScan(const ScanParams& p)
     m_running.storeRelease(0);
     emit finished();
 }
+
+void MeasEngine::runSingleFrame(int acquireTimeoutMs)
+{
+    if (!m_devices)
+    {
+        emit error("MeasEngine: devices not set");
+        return;
+    }
+    if (isRunning())
+    {
+        emit error("MeasEngine: already running");
+        return;
+    }
+
+    const QStringList required{QStringLiteral("MS7504"), QStringLiteral("HS101")};
+    for (const QString& dev : required)
+    {
+        const DeviceStatus s = m_devices->status(dev);
+        if (s != DeviceStatus::Ready)
+        {
+            emit error(QString("MeasEngine: %1 is %2").arg(dev, statusText(s)));
+            return;
+        }
+    }
+
+    m_abort.storeRelease(0);
+    m_running.storeRelease(1);
+    emit started();
+
+    emit logMessage("Single frame started");
+
+    const quint64 camId = m_nextId++;
+    beginRequest(QStringLiteral("HS101"), camId);
+    emit requestSetAll(QStringLiteral("HS101"), camId);
+    if (!awaitReply(ccdTimeouts.setAll))
+    {
+        if (checkAbort()) return;
+        m_running.storeRelease(0);
+        emit error("Failed SetAll HS101");
+        return;
+    }
+
+    const quint64 monoId = m_nextId++;
+    beginRequest(QStringLiteral("MS7504"), monoId);
+    emit requestSetAll(QStringLiteral("MS7504"), monoId);
+    if (!awaitReply(motionTimeouts.grating))
+    {
+        if (checkAbort()) return;
+        m_running.storeRelease(0);
+        emit error("Failed SetAll MS7504");
+        return;
+    }
+
+    if (checkAbort())
+        return;
+
+    const quint64 acqId = m_nextId++;
+    m_lastFrame.clear();
+    beginRequest(QStringLiteral("HS101"), acqId);
+    emit requestAcquire(acqId, acquireTimeoutMs);
+    if (!awaitReply(acquireTimeoutMs) || m_lastFrame.size() < kCcdPixels)
+    {
+        if (checkAbort()) return;
+        m_running.storeRelease(0);
+        emit error("Failed acquire");
+        return;
+    }
+
+    emit singleFrameReady(m_lastFrame);
+    emit logMessage("Single frame finished");
+    m_running.storeRelease(0);
+    emit finished();
+}

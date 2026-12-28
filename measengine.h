@@ -38,10 +38,12 @@ public:
 
 public slots:
     void runWavelengthScan(const ScanParams& params);
+    void runSingleFrame(int acquireTimeoutMs);
 
 signals:
     void started();
     void spectrumFrameReady(const QVector<double>& wavelength, const QVector<double>& intensity);
+    void singleFrameReady(const QVector<quint16>& frame);
     void progress(int current, int total);
     void finished();
     void aborted();

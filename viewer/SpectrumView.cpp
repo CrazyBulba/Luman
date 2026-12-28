@@ -130,6 +130,15 @@ void SpectrumView::setLayer(const QString& id,
     }
 }
 
+bool SpectrumView::setCurrentLayerData(const QVector<double>& x_nm, const QVector<double>& y)
+{
+    const QString id = currentLayerId();
+    if (!layers.contains(id))
+        return false;
+    setLayer(id, x_nm, y, layers[id].color);
+    return true;
+}
+
 void SpectrumView::removeLayer(const QString& id)
 {
     if (!layers.contains(id))
