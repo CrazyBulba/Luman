@@ -7,6 +7,7 @@
 #include <QMetaObject>
 #include <QThread>
 #include <algorithm>
+#include <memory>
 #include <vector>
 #include <windows.h>
 
@@ -93,11 +94,49 @@ void DeviceThread::markHung(const QString& reason)
     emit deviceHung(m_deviceName, text);
 }
 
+bool DeviceThread::runBlockingCcd(const std::function<bool()>& fn, int timeoutMs)
+{
+    if (m_ccdWorker)
+    {
+        emit error(QString("%1: busy, previous CCD operation still running").arg(m_deviceName));
+        return false;
+    }
+
+    auto result = std::make_shared<bool>(false);
+    QThread* worker = QThread::create([fn, result] { *result = fn(); });
+    m_ccdWorker = worker;
+    connect(worker, &QThread::finished, this, [this, worker] {
+        if (m_ccdWorker == worker)
+            m_ccdWorker = nullptr;
+        worker->deleteLater();
+    });
+    worker->start();
+
+    QElapsedTimer timer;
+    timer.start();
+    while (!worker->isFinished())
+    {
+        if (m_abortFlag.loadAcquire())
+        {
+            emit error(QString("%1: CCD operation aborted").arg(m_deviceName));
+            return false;
+        }
+        if (timer.elapsed() > timeoutMs)
+        {
+            markHung(QString("CCD call did not return within %1 ms").arg(timeoutMs));
+            return false;
+        }
+        QThread::msleep(50);
+    }
+
+    m_ccdWorker = nullptr;
+    return *result;
+}
+
 void DeviceThread::settleAfterAbort()
 {
     if (m_kind == Kind::Mono && m_mono)
     {
-        // Wait runs in this thread so the DLL message queue stays alive.
         if (!m_mono->waitForDevice(motionTimeouts.grating))
         {
             if (!m_hung)
@@ -151,7 +190,7 @@ void DeviceThread::pollDevice()
         {
             if (!m_hung)
             {
-                emit logMessage(QString("%1: poll failed, connection lost").arg(m_deviceName));
+                emit logMessage(QString("%1: CheckConnection failed, connection lost").arg(m_deviceName));
                 setStatus(DeviceStatus::Lost);
             }
             return;
@@ -187,6 +226,11 @@ void DeviceThread::onThreadFinished()
     if (m_pollTimer)
         m_pollTimer->stop();
 
+    if (m_ccdWorker && m_ccdWorker->isRunning())
+    {
+        qWarning() << m_deviceName << "CCD worker still running, device objects not released";
+        return;
+    }
     delete m_mono;
     m_mono = nullptr;
     delete m_ccd;
@@ -300,7 +344,6 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
                 emit logMessage(QString("%1: device object recreated after hang").arg(m_deviceName));
             }
 
-            // InitDeviceEx2 must run in this thread; the DLL binds its state here.
             const bool success = m_mono->loadDevice(hwnd, static_cast<uint8_t>(ordinal), m_deviceName, true);
             emit logMessage(success
                             ? QString("%1 loaded (ordinal %2)").arg(m_deviceName).arg(ordinal)
@@ -317,9 +360,10 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
             if (!m_mono->setWL(wl, grat, false))
                 return false;
 
+            // Hung = IsOperationFinished stays false past the grating-step timeout.
             if (!m_mono->waitForDevice(timeout))
             {
-                markHung(QString("setWL timed out after %1 ms").arg(timeout));
+                markHung(QString("setWL: IsOperationFinished false after %1 ms").arg(timeout));
                 return false;
             }
             return true;
@@ -331,9 +375,6 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
             const int timeout = cmd.timeoutMs;
             const bool motion = DeviceCommand::motionTimeoutMs(s) > 0;
 
-            // SetWaveLength itself switches the grating. Calling setTurret
-            // before it races with the wavelength command and the turret
-            // returns to the previous position.
             const bool wlSetsGrating = s.contains("WL") && s.contains("GR");
             if (s.contains("GR") && !wlSetsGrating)
                 m_mono->setTurret(s.value("GR").toInt());
@@ -367,7 +408,7 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
 
             if (motion && !m_mono->waitForDevice(timeout))
             {
-                markHung(QString("SetAll timed out after %1 ms").arg(timeout));
+                markHung(QString("SetAll: IsOperationFinished false after %1 ms").arg(timeout));
                 return false;
             }
             return true;
@@ -377,7 +418,7 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         {
             if (!m_mono->waitForDevice(cmd.timeoutMs))
             {
-                markHung(QString("Wait timed out after %1 ms").arg(cmd.timeoutMs));
+                markHung(QString("Wait: IsOperationFinished false after %1 ms").arg(cmd.timeoutMs));
                 return false;
             }
             return true;
@@ -412,20 +453,30 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         case DeviceCommand::Type::Init:
             if (m_hung)
             {
+                if (m_ccdWorker)
+                {
+                    emit error(QString("%1: busy, previous operation still running").arg(m_deviceName));
+                    return false;
+                }
                 delete m_ccd;
                 m_ccd = new CCD_HS101;
                 m_hung = false;
                 emit logMessage(QString("%1: camera object recreated after hang").arg(m_deviceName));
             }
-            return m_ccd->loadDll() && m_ccd->loadCamera();
+            return runBlockingCcd(
+                [ccd = m_ccd] { return ccd->loadDll() && ccd->loadCamera(); },
+                cmd.timeoutMs);
 
         case DeviceCommand::Type::Acquire:
         {
-            std::vector<uint16_t> buf(1024);
-            if (!m_ccd->readFrame(buf.data()))
+            auto buf = std::make_shared<std::vector<uint16_t>>(1024);
+            const bool ok = runBlockingCcd(
+                [ccd = m_ccd, buf] { return ccd->readFrame(buf->data()); },
+                cmd.timeoutMs);
+            if (!ok)
                 return false;
 
-            QVector<quint16> v(buf.begin(), buf.end());
+            QVector<quint16> v(buf->begin(), buf->end());
             emit frameReady(v, cmd.id);
             return true;
         }
@@ -433,7 +484,10 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         case DeviceCommand::Type::SetAll:
         {
             const QVariantMap s = cmd.params;
-            if (!m_ccd->applySettings(s))
+            const bool applied = runBlockingCcd(
+                [ccd = m_ccd, s] { return ccd->applySettings(s); },
+                cmd.timeoutMs);
+            if (!applied)
                 return false;
 
             const QVariantMap cfg = m_ccd->readCCDParam();

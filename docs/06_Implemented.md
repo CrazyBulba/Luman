@@ -8,21 +8,20 @@
 
 ## Приборы
 - DevCtrl: полный набор операций + логирование ошибок
-- CCD_HS101: setAll (Gain, Offset, Cooling, Exposure...), readback, ICMP-проверка, чтение статусов (температура и т.д.)
+- CCD_HS101: setAll, readback, ICMP-проверка, чтение статусов
 
 ## Потоковая модель
 - DeviceCommand + DeviceThread (очередь, приоритеты)
-- **Все вызовы DLL в постоянном потоке устройства** (без `runBlocking`)
-- SpectralDevices как диспетчер
-- Статусы приборов + отображение в GUI
+- Монохроматоры: все вызовы DLL в постоянном потоке (сохранена thread affinity)
+- CCD: `runBlockingCcd` для Init/Acquire/SetAll (внешний таймаут на зависание сокета)
+- Статусы: Busy / Hung (таймаут) / Lost (нет связи) + отображение в GUI
 - Низкоприоритетный опрос статусов
-- Таймаут монохроматора → статус Hung
 
 ## MeasEngine
 - Свой поток
 - runWavelengthScan с протоколом id
 - Отмена
-- Интеграция с GUI и Viewer (живой график)
+- Интеграция с GUI и Viewer
 
 ## Прочее
 - Моки DLL

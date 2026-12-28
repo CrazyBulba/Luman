@@ -21,7 +21,9 @@ Q_DECLARE_METATYPE(DeviceStatus)
 /**
  * Lives in its own QThread (normal event loop).
  * Owns the device object and a priority command queue.
- * All DLL calls run in this thread (thread affinity of Devctrl.dll).
+ *
+ * Monochromators: all DLL calls run in this thread (Devctrl.dll thread affinity).
+ * CCD: blocking calls run in a temporary worker so a hung socket can be timed out.
  */
 class DeviceThread : public QObject
 {
@@ -64,8 +66,11 @@ private:
     void setStatus(DeviceStatus s);
     void settleAfterAbort();
     void pollDevice();
-    // Marks the device Hung and emits deviceHung. Used when a mono wait times out.
+    // Marks the device Hung and emits deviceHung.
     void markHung(const QString& reason);
+    // CCD only: runs a blocking DLL call in a temporary thread with timeout.
+    // On timeout the device is marked Hung; the worker is left to finish.
+    bool runBlockingCcd(const std::function<bool()>& fn, int timeoutMs);
 
     Kind m_kind;
     QString m_deviceName;
@@ -82,6 +87,7 @@ private:
 
     DevCtrl* m_mono = nullptr;
     CCD_HS101* m_ccd = nullptr;
+    QThread* m_ccdWorker = nullptr;   // temporary worker for CCD blocking calls
     bool m_hung = false;
     bool m_settling = false;
     bool m_abortedInit = false;
