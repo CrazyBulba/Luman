@@ -21,7 +21,7 @@ Q_DECLARE_METATYPE(DeviceStatus)
 /**
  * Lives in its own QThread (normal event loop).
  * Owns the device object and a priority command queue.
- * Commands are processed via queued processNext() so the event loop stays alive.
+ * All DLL calls run in this thread (thread affinity of Devctrl.dll).
  */
 class DeviceThread : public QObject
 {
@@ -60,20 +60,12 @@ private slots:
     void onPollTick();
 
 private:
-    struct Orphan {
-        QThread* worker;
-        DevCtrl* mono;
-    };
-
     bool execute(const DeviceCommand& cmd);
-    // Runs a blocking DLL call in a temporary worker thread, polling abort and timeout.
-    // A timed-out worker keeps running; the device stays busy until it returns.
-    bool runBlocking(const std::function<bool()>& fn, int timeoutMs);
     void setStatus(DeviceStatus s);
-    // Verifies the device after an aborted operation before it is reported Ready.
     void settleAfterAbort();
-    // Health probe of the device; runs in the device thread only while Ready.
     void pollDevice();
+    // Marks the device Hung and emits deviceHung. Used when a mono wait times out.
+    void markHung(const QString& reason);
 
     Kind m_kind;
     QString m_deviceName;
@@ -90,8 +82,6 @@ private:
 
     DevCtrl* m_mono = nullptr;
     CCD_HS101* m_ccd = nullptr;
-    QThread* m_worker = nullptr;
-    QList<Orphan> m_orphans;
     bool m_hung = false;
     bool m_settling = false;
     bool m_abortedInit = false;

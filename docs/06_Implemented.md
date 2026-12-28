@@ -11,10 +11,12 @@
 - CCD_HS101: setAll (Gain, Offset, Cooling, Exposure...), readback, ICMP-проверка, чтение статусов (температура и т.д.)
 
 ## Потоковая модель
-- DeviceCommand + DeviceThread (очередь, приоритеты, runBlocking, таймауты)
+- DeviceCommand + DeviceThread (очередь, приоритеты)
+- **Все вызовы DLL в постоянном потоке устройства** (без `runBlocking`)
 - SpectralDevices как диспетчер
 - Статусы приборов + отображение в GUI
 - Низкоприоритетный опрос статусов
+- Таймаут монохроматора → статус Hung
 
 ## MeasEngine
 - Свой поток
