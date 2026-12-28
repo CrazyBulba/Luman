@@ -374,7 +374,7 @@ void MainWindow::onDeviceStateChanged(const QString& deviceName, const QVariantM
     }
 }
 
-void MainWindow::on_startButton_clicked()
+void MainWindow::on_PU_P2_StartButton_clicked()
 {
     if (!m_measEngine || m_scanRunning)
         return;
@@ -384,7 +384,7 @@ void MainWindow::on_startButton_clicked()
         return;
 
     const paramconv::TimeValue exposure =
-        paramconv::normalizeTime(ui->ccdExposure->value(), ui->ccdExposureUnit->currentIndex());
+        paramconv::normalizeTime(ui->PU_P2_ExposValue->value(), ui->PU_P2_ExposUnit->currentIndex());
     if (!exposure.ok) {
         appendLog(QStringLiteral("ERROR: exposure does not fit into 0..65535 in the selected unit"));
         return;
@@ -397,8 +397,8 @@ void MainWindow::on_startButton_clicked()
 
     ScanParams params;
     params.mono = QStringLiteral("MS7504");
-    params.startWL = ui->wavelengthStart->value();
-    params.stopWL = ui->wavelengthStop->value();
+    params.startWL = ui->PU_P2_WavelengthStart->value();
+    params.stopWL = ui->PU_P2_WavelengthStop->value();
     params.acquireTimeoutMs = static_cast<int>(paramconv::timeToMs(exposure.value, exposure.unit))
                               + ccdTimeouts.acquireMarginMs;
 
@@ -410,7 +410,7 @@ void MainWindow::on_startButton_clicked()
                               Q_ARG(ScanParams, params));
 }
 
-void MainWindow::on_stopButton_clicked()
+void MainWindow::on_PU_P2_StopButton_clicked()
 {
     if (m_measEngine)
         m_measEngine->requestAbort();
@@ -482,8 +482,8 @@ void MainWindow::updateScanControls()
 
     const bool devicesReady = deviceManager->status("MS7504") == DeviceStatus::Ready
                               && deviceManager->status("HS101") == DeviceStatus::Ready;
-    ui->startButton->setEnabled(devicesReady && !m_scanRunning);
-    ui->stopButton->setEnabled(m_scanRunning);
+    ui->PU_P2_StartButton->setEnabled(devicesReady && !m_scanRunning);
+    ui->PU_P2_StopButton->setEnabled(m_scanRunning);
 }
 
 void MainWindow::appendLog(const QString &str)

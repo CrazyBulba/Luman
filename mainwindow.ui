@@ -150,34 +150,34 @@
       <number>7</number>
      </property>
      <item>
-      <widget class="QTabWidget" name="tabWidget_2">
+      <widget class="QTabWidget" name="PU_Tabs">
        <property name="currentIndex">
         <number>1</number>
        </property>
-       <widget class="QWidget" name="tab">
+       <widget class="QWidget" name="PU_P1">
         <attribute name="title">
          <string>Single</string>
         </attribute>
-        <layout class="QFormLayout" name="formLayout">
+        <layout class="QFormLayout" name="PU_P1_Layout">
          <item row="0" column="0">
-          <widget class="QLabel" name="ccdExposureLabel_2">
+          <widget class="QLabel" name="PU_P1_ExposLabel">
            <property name="text">
             <string>Exposure:</string>
            </property>
           </widget>
          </item>
-         <item row="0" column="1"><layout class="QHBoxLayout" name="ccdExposure2Layout"><item>
-          <widget class="QDoubleSpinBox" name="ccdExposure_2"><property name="decimals"><number>3</number></property><property name="maximum"><double>600000</double></property><property name="value"><double>100</double></property></widget>
-         </item><item><widget class="QComboBox" name="ccdExposureUnit_2"><item><property name="text"><string>ns</string></property></item><item><property name="text"><string>us</string></property></item><item><property name="text"><string>ms</string></property></item><item><property name="text"><string>s</string></property></item><item><property name="text"><string>min</string></property></item><item><property name="text"><string>hours</string></property></item></widget></item></layout></item>
+         <item row="0" column="1"><layout class="QHBoxLayout" name="PU_P1_ExposLayout"><item>
+          <widget class="QDoubleSpinBox" name="PU_P1_ExposValue"><property name="decimals"><number>3</number></property><property name="maximum"><double>600000</double></property><property name="value"><double>100</double></property></widget>
+         </item><item><widget class="QComboBox" name="PU_P1_ExposUnit"><item><property name="text"><string>ns</string></property></item><item><property name="text"><string>us</string></property></item><item><property name="text"><string>ms</string></property></item><item><property name="text"><string>s</string></property></item><item><property name="text"><string>min</string></property></item><item><property name="text"><string>hours</string></property></item></widget></item></layout></item>
          <item row="1" column="0">
-          <widget class="QLabel" name="rangeLabel_2">
+          <widget class="QLabel" name="PU_P1_WavelengthRangeLabel">
            <property name="text">
             <string>Wavelength range, nm:</string>
            </property>
           </widget>
          </item>
          <item row="1" column="1">
-          <widget class="QDoubleSpinBox" name="wavelengthStart_2">
+          <widget class="QDoubleSpinBox" name="PU_P1_WavelengthStart">
            <property name="decimals">
             <number>1</number>
            </property>
@@ -190,14 +190,14 @@
           </widget>
          </item>
          <item row="2" column="0">
-          <widget class="QCheckBox" name="backgroundCorrection_2">
+          <widget class="QCheckBox" name="PU_P1_BackgroundCorrection">
            <property name="text">
             <string>Background (dark)</string>
            </property>
           </widget>
          </item>
          <item row="3" column="0">
-          <widget class="QPushButton" name="startButton_2">
+          <widget class="QPushButton" name="PU_P1_StartButton">
            <property name="text">
             <string>▶  Start</string>
            </property>
@@ -205,29 +205,29 @@
          </item>
         </layout>
        </widget>
-       <widget class="QWidget" name="tab_7">
+       <widget class="QWidget" name="PU_P2">
         <attribute name="title">
          <string>Panoraming</string>
         </attribute>
-        <layout class="QVBoxLayout" name="verticalLayout_7">
+        <layout class="QVBoxLayout" name="PU_P2_Layout">
          <item>
-          <widget class="QGroupBox" name="measurementGroup">
+          <widget class="QGroupBox" name="PU_P2_MeasurementGroup">
            <property name="title">
             <string>Measurement</string>
            </property>
-           <layout class="QGridLayout" name="measurementGrid">
+           <layout class="QGridLayout" name="PU_P2_MeasurementGrid">
             <item row="2" column="3">
-             <widget class="QComboBox" name="ccdExposureUnit"><item><property name="text"><string>ns</string></property></item><item><property name="text"><string>us</string></property></item><item><property name="text"><string>ms</string></property></item><item><property name="text"><string>s</string></property></item><item><property name="text"><string>min</string></property></item><item><property name="text"><string>hours</string></property></item></widget>
+             <widget class="QComboBox" name="PU_P2_ExposUnit"><item><property name="text"><string>ns</string></property></item><item><property name="text"><string>us</string></property></item><item><property name="text"><string>ms</string></property></item><item><property name="text"><string>s</string></property></item><item><property name="text"><string>min</string></property></item><item><property name="text"><string>hours</string></property></item></widget>
             </item>
             <item row="2" column="0">
-             <widget class="QLabel" name="ccdExposureLabel">
+             <widget class="QLabel" name="PU_P2_ExposLabel">
               <property name="text">
                <string>Exposure:</string>
               </property>
              </widget>
             </item>
             <item row="0" column="3">
-             <widget class="QDoubleSpinBox" name="wavelengthStop">
+             <widget class="QDoubleSpinBox" name="PU_P2_WavelengthStop">
               <property name="decimals">
                <number>1</number>
               </property>
@@ -240,14 +240,14 @@
              </widget>
             </item>
             <item row="0" column="0">
-             <widget class="QLabel" name="rangeLabel">
+             <widget class="QLabel" name="PU_P2_WavelengthRangeLabel">
               <property name="text">
                <string>Wavelength range, nm:</string>
               </property>
              </widget>
             </item>
             <item row="4" column="1" colspan="3">
-             <widget class="QPushButton" name="measureBackgroundButton">
+             <widget class="QPushButton" name="PU_P2_MeasureBackgroundButton">
               <property name="enabled">
                <bool>false</bool>
               </property>
@@ -257,23 +257,23 @@
              </widget>
             </item>
             <item row="5" column="0">
-             <widget class="QCheckBox" name="checkBox">
+             <widget class="QCheckBox" name="PU_P2_AutoGratings">
               <property name="text">
                <string>Auto Gratings</string>
               </property>
              </widget>
             </item>
             <item row="6" column="0" colspan="4">
-             <layout class="QHBoxLayout" name="measurementButtonsLayout">
+             <layout class="QHBoxLayout" name="PU_P2_ButtonsLayout">
               <item>
-               <widget class="QPushButton" name="startButton">
+               <widget class="QPushButton" name="PU_P2_StartButton">
                 <property name="text">
                  <string>▶  Start</string>
                 </property>
                </widget>
               </item>
               <item>
-               <widget class="QPushButton" name="stopButton">
+               <widget class="QPushButton" name="PU_P2_StopButton">
                 <property name="enabled">
                  <bool>false</bool>
                 </property>
@@ -285,17 +285,17 @@
              </layout>
             </item>
             <item row="4" column="0">
-             <widget class="QCheckBox" name="backgroundCorrection">
+             <widget class="QCheckBox" name="PU_P2_BackgroundCorrection">
               <property name="text">
                <string>Background (dark)</string>
               </property>
              </widget>
             </item>
             <item row="2" column="1" colspan="2">
-             <widget class="QDoubleSpinBox" name="ccdExposure"><property name="decimals"><number>3</number></property><property name="maximum"><double>600000</double></property><property name="value"><double>100</double></property></widget>
+             <widget class="QDoubleSpinBox" name="PU_P2_ExposValue"><property name="decimals"><number>3</number></property><property name="maximum"><double>600000</double></property><property name="value"><double>100</double></property></widget>
             </item>
             <item row="0" column="1">
-             <widget class="QDoubleSpinBox" name="wavelengthStart">
+             <widget class="QDoubleSpinBox" name="PU_P2_WavelengthStart">
               <property name="decimals">
                <number>1</number>
               </property>
@@ -308,7 +308,7 @@
              </widget>
             </item>
             <item row="5" column="1" colspan="3">
-             <widget class="QCheckBox" name="checkBox_2">
+             <widget class="QCheckBox" name="PU_P2_AutoFilters">
               <property name="text">
                <string>AutoFiltres</string>
               </property>
@@ -318,7 +318,7 @@
           </widget>
          </item>
          <item>
-          <spacer name="verticalSpacer_2">
+          <spacer name="PU_P2_Spacer">
            <property name="orientation">
             <enum>Qt::Vertical</enum>
            </property>
@@ -332,11 +332,11 @@
          </item>
         </layout>
        </widget>
-       <widget class="QWidget" name="tab_8">
+       <widget class="QWidget" name="PU_P3">
         <attribute name="title">
          <string>Exitation</string>
         </attribute>
-        <layout class="QVBoxLayout" name="verticalLayout_9"/>
+        <layout class="QVBoxLayout" name="PU_P3_Layout"/>
        </widget>
       </widget>
      </item>

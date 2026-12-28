@@ -29,8 +29,8 @@ public:
 
 
 private slots:
-    void on_startButton_clicked();
-    void on_stopButton_clicked();
+    void on_PU_P2_StartButton_clicked();
+    void on_PU_P2_StopButton_clicked();
 
 private:
 
