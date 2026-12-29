@@ -9,6 +9,7 @@
 #include <QVariantMap>
 #include "dllresolve.h"
 #include "devctrl_constants.h"
+#include "devctrl_GetIndex.h"
 
 class DevCtrl : public QObject
 {
@@ -22,21 +23,23 @@ public:
 
     QVariantMap getSpectrDeviceCfg();
 
-    // High-level device operations
-    // grat / pos arguments are 0-based (match combobox currentIndex / DeviceState)
-    bool setWL(float wl, int grat, bool resgo);
-    bool setTurret(int gratIdx);                 // 0-based grating index
-    bool setFilter(int filterIdx, int pos);      // pos is 0-based
+    // High-level device operations. Positions are device positions (1-based).
+    // 0 means the current grating for setWL, getWaveLength and getDispersion.
+    // Other setters reject 0.
+    bool setWL(float wl, int pos, bool resgo);
+    bool setTurret(int pos);
+    bool setFilter(int filterIdx, int pos);      // filterIdx = filter wheel, pos = device position
     bool setFilterAuto(int filterIdx, bool autoMode);
     bool setShutter(int shutterIdx, bool open);
     bool setSlitWidth(int slitIdx, float width);
-    bool setMirror(int mirrorIdx, int pos);      // pos is 0-based
+    bool setMirror(int mirrorIdx, int pos);      // mirrorIdx = mirror, pos = device position
     bool waitForDevice(int timeoutMs);
-    // Dispersion of the given grating in nm per pixel; grat is 0-based.
-    bool getDispersion(int grat, float* nmPerPixel);
-    // Health probe: DLL connection check and current wavelength of the given grating (0-based).
+    // Dispersion in nm per pixel of the grating at pos (0 = current).
+    bool getDispersion(int pos, float* nmPerPixel);
+    // Health probe: DLL connection check.
     bool checkConnection();
-    bool getWaveLength(int grat, float* wavelength);
+    // Wavelength of the installed grating. pos 0 or the installed position only.
+    bool getWaveLength(int pos, float* wavelength);
 
     // Device info / diagnostics
     int getActiveDevice();
@@ -49,27 +52,8 @@ signals:
     void logStr(const QString &str);
 
 private:
-    // Convert device 1-based position to 0-based index for GUI / DeviceState.
-    static int toZeroBased(long devicePos) {
-        return (devicePos >= 1) ? static_cast<int>(devicePos - 1) : 0;
-    }
-    // Convert 0-based GUI index to 1-based device position.
-    static long toOneBased(int guiIndex) {
-        return static_cast<long>(guiIndex >= 0 ? guiIndex + 1 : 1);
-    }
+    bool readTurretPos(long* pos);
 
-    // Map turret position to the panel mask expected by Get/SetWaveLength.
-    // Accepts both 0-based (0..3) and 1-based (1..4).
-    static long gratingPanelFromTurretPos(long turretPos) {
-        switch (turretPos) {
-        case 0: return PANEL_GRATING1;   // 0-based first
-        case 1: return PANEL_GRATING1;   // 1-based first  (or 0-based second — resolved by caller)
-        case 2: return PANEL_GRATING2;
-        case 3: return PANEL_GRATING3;
-        case 4: return PANEL_GRATING4;
-        default: return PANEL_GRATING1;
-        }
-    }
 
     static QString errorText(uint8_t code) {
         switch (code) {

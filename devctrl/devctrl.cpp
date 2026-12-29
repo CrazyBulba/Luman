@@ -274,7 +274,7 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
 {
     QVariantMap cfg;
     long filtrNum = 0;
-    long lNumGrating = 0;
+    long lTurretPos = 0;
     long mirrorPos = 0;
     float slLengthWave = 0.0f;
     float slWidth1 = 0.0f;
@@ -290,44 +290,32 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
 
     step(QStringLiteral("--- Read start ---"));
 
-    // 1. Current turret position (1-based grating index)
+    // 1. Current turret position: 1-based device value 1..4 (not a panel constant)
     bool turretOk = false;
     if (GetTurretPos) {
-        turretOk = GetTurretPos(PANEL_TURRET1, &lNumGrating);
-        step(QString("GetTurretPos ok=%1 index=%2").arg(turretOk).arg(lNumGrating));
+        turretOk = GetTurretPos(PANEL_TURRET1, &lTurretPos);
+        step(QString("GetTurretPos ok=%1 pos=%2").arg(turretOk).arg(lTurretPos));
     } else {
         step(QStringLiteral("GetTurretPos not available"));
     }
 
-    // Name of that position (input = index)
-    if (GetTurretPosName && lNumGrating >= 1) {
-        const bool nameOk = GetTurretPosName(PANEL_TURRET1, lNumGrating, turretName);
+    if (GetTurretPosName && turretOk) {
+        const bool nameOk = GetTurretPosName(PANEL_TURRET1, lTurretPos, turretName);
         step(QString("GetTurretPosName(pos=%1) ok=%2 name='%3'")
-                 .arg(lNumGrating).arg(nameOk).arg(QString::fromLocal8Bit(turretName)));
+                 .arg(lTurretPos).arg(nameOk).arg(QString::fromLocal8Bit(turretName)));
     }
 
-    // Extra: what does GetCurGratingParam say?
+    // Current grating parameters (panel = PANEL_GRATING1 means the installed grating)
     if (GetCurGratingParam) {
-        int a = 0, b = 0;
-        const bool ok = GetCurGratingParam(PANEL_TURRET1, &a, &b);
-        step(QString("GetCurGratingParam ok=%1 a=%2 b=%3").arg(ok).arg(a).arg(b));
+        int lines = 0, blaze = 0;
+        const bool ok = GetCurGratingParam(PANEL_GRATING1, &lines, &blaze);
+        step(QString("GetCurGratingParam ok=%1 lines=%2 blaze=%3").arg(ok).arg(lines).arg(blaze));
     }
 
-    // Wavelength. Try the turret index, and also PANEL_GRATING1 (safe value 1)
-    // so we can see which argument the DLL actually accepts.
-    if (GetWaveLength) {
-        if (lNumGrating >= 1 && lNumGrating <= 4) {
-            step(QString("calling GetWaveLength(index=%1)").arg(lNumGrating));
-            bool ok = GetWaveLength(lNumGrating, &slLengthWave);
-            step(QString("GetWaveLength(index=%1) ok=%2 WL=%3").arg(lNumGrating).arg(ok).arg(slLengthWave));
-        }
-        if (slLengthWave == 0.0f) {
-            float alt = 0.0f;
-            const bool ok = GetWaveLength(PANEL_GRATING1, &alt);
-            step(QString("GetWaveLength(PANEL_GRATING1=1) ok=%1 WL=%2").arg(ok).arg(alt));
-            if (ok && alt != 0.0f)
-                slLengthWave = alt;
-        }
+    // Wavelength of the installed grating: only PANEL_GRATING1 is accepted
+    if (GetWaveLength && turretOk) {
+        const bool ok = GetWaveLength(PANEL_GRATING1, &slLengthWave);
+        step(QString("GetWaveLength(PANEL_GRATING1) ok=%1 WL=%2").arg(ok).arg(slLengthWave));
     }
 
     if (GetFilter)
@@ -349,33 +337,40 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     step(QString("GetMirrorPos = %1").arg(mirrorPos));
 
     cfg["WL"]        = slLengthWave;
-    cfg["GR"]        = toZeroBased(lNumGrating);
-    cfg["FLTR"]      = toZeroBased(filtrNum);
+    cfg["GR"]        = static_cast<int>(lTurretPos);
+    cfg["FLTR"]      = static_cast<int>(filtrNum);
     cfg["FLTRAUTO"]  = filterMode;
     cfg["SHTR1"]     = shutterState;
     cfg["INSLIT1"]   = slWidth1;
     cfg["OUTSLIT2"]  = slWidth2;
     cfg["SLIT1"]     = slWidth1;
     cfg["SLIT2"]     = slWidth2;
-    cfg["CURREXIT"]  = toZeroBased(mirrorPos);
+    cfg["CURREXIT"]  = static_cast<int>(mirrorPos);
 
-    step(QString("Read done: WL=%1 GR=%2").arg(slLengthWave).arg(lNumGrating));
+    step(QString("Read done: WL=%1 GR=%2").arg(slLengthWave).arg(lTurretPos));
     return cfg;
 }
 
 
-bool DevCtrl::setWL(float wl, int grat, bool resgo)
+bool DevCtrl::readTurretPos(long* pos)
 {
-    logCmd("setWL", QString("wl=%1 grat=%2 resgo=%3").arg(wl).arg(grat).arg(resgo));
+    if (!GetTurretPos) {
+        log("ERROR GetTurretPos not available");
+        return false;
+    }
+    return GetTurretPos(PANEL_TURRET1, pos);
+}
 
-    float panel = 0;
-    switch (grat) {
-    case 0: panel = PANEL_GRATING1; break;
-    case 1: panel = PANEL_GRATING2; break;
-    case 2: panel = PANEL_GRATING3; break;
-    case 3: panel = PANEL_GRATING4; break;
-    default:
-        log(QString("ERROR setWL: unknown grating index %1").arg(grat));
+bool DevCtrl::setWL(float wl, int pos, bool resgo)
+{
+    logCmd("setWL", QString("wl=%1 pos=%2 resgo=%3").arg(wl).arg(pos).arg(resgo));
+
+    long turretPos = pos;
+    if (pos == 0 && !readTurretPos(&turretPos))
+        return false;
+    const long panel = gratingPanelFromPos(turretPos);
+    if (panel == 0) {
+        log(QString("ERROR setWL: invalid grating position %1").arg(turretPos));
         return false;
     }
 
@@ -384,7 +379,7 @@ bool DevCtrl::setWL(float wl, int grat, bool resgo)
         return false;
     }
 
-    const bool ok = SetWaveLength(panel, wl, resgo);
+    const bool ok = SetWaveLength(PANEL_GRATING1, wl, resgo);
     logResult("setWL", ok);
     return ok;
 }
@@ -398,7 +393,7 @@ bool DevCtrl::checkConnection()
     return CheckConnection();
 }
 
-bool DevCtrl::getWaveLength(int grat, float* wavelength)
+bool DevCtrl::getWaveLength(int pos, float* wavelength)
 {
     if (!wavelength)
         return false;
@@ -407,21 +402,21 @@ bool DevCtrl::getWaveLength(int grat, float* wavelength)
         return false;
     }
 
-    float panel = 0;
-    switch (grat) {
-    case 0: panel = PANEL_GRATING1; break;
-    case 1: panel = PANEL_GRATING2; break;
-    case 2: panel = PANEL_GRATING3; break;
-    case 3: panel = PANEL_GRATING4; break;
-    default:
-        log(QString("ERROR getWaveLength: unknown grating index %1").arg(grat));
-        return false;
+    // The library returns the wavelength of the installed grating only.
+    if (pos != 0) {
+        long turretPos = 0;
+        if (!readTurretPos(&turretPos))
+            return false;
+        if (turretPos != pos) {
+            log(QString("ERROR getWaveLength: grating %1 is not installed (current %2)").arg(pos).arg(turretPos));
+            return false;
+        }
     }
 
-    return GetWaveLength(panel, wavelength);
+    return GetWaveLength(PANEL_GRATING1, wavelength);
 }
 
-bool DevCtrl::getDispersion(int grat, float* nmPerPixel)
+bool DevCtrl::getDispersion(int pos, float* nmPerPixel)
 {
     if (!nmPerPixel)
         return false;
@@ -430,14 +425,12 @@ bool DevCtrl::getDispersion(int grat, float* nmPerPixel)
         return false;
     }
 
-    float panel = 0;
-    switch (grat) {
-    case 0: panel = PANEL_GRATING1; break;
-    case 1: panel = PANEL_GRATING2; break;
-    case 2: panel = PANEL_GRATING3; break;
-    case 3: panel = PANEL_GRATING4; break;
-    default:
-        log(QString("ERROR getDispersion: unknown grating index %1").arg(grat));
+    long turretPos = pos;
+    if (pos == 0 && !readTurretPos(&turretPos))
+        return false;
+    const long panel = gratingPanelFromPos(turretPos);
+    if (panel == 0) {
+        log(QString("ERROR getDispersion: invalid grating position %1").arg(turretPos));
         return false;
     }
 
@@ -446,24 +439,27 @@ bool DevCtrl::getDispersion(int grat, float* nmPerPixel)
     return ok;
 }
 
-bool DevCtrl::setTurret(int gratIdx)
+bool DevCtrl::setTurret(int pos)
 {
-    logCmd("setTurret", QString("grat=%1 (0-based)").arg(gratIdx));
+    logCmd("setTurret", QString("pos=%1").arg(pos));
 
     if (!SetTurret) {
         log("ERROR setTurret: SetTurret not available");
         return false;
     }
+    if (pos < 1) {
+        log(QString("ERROR setTurret: invalid grating position %1").arg(pos));
+        return false;
+    }
 
-    const long devicePos = toOneBased(gratIdx);
-    const bool ok = SetTurret(PANEL_TURRET1, devicePos);
+    const bool ok = SetTurret(PANEL_TURRET1, pos);
     logResult("setTurret", ok);
     return ok;
 }
 
 bool DevCtrl::setFilter(int filterIdx, int pos)
 {
-    logCmd("setFilter", QString("idx=%1 pos=%2 (0-based)").arg(filterIdx).arg(pos));
+    logCmd("setFilter", QString("idx=%1 pos=%2").arg(filterIdx).arg(pos));
 
     int64_t panel = PANEL_FILTER1;
     switch (filterIdx) {
@@ -481,8 +477,11 @@ bool DevCtrl::setFilter(int filterIdx, int pos)
         return false;
     }
 
-    const long devicePos = toOneBased(pos);
-    const bool ok = SetFilter(panel, devicePos);
+    if (pos < 1) {
+        log(QString("ERROR setFilter: invalid filter position %1").arg(pos));
+        return false;
+    }
+    const bool ok = SetFilter(panel, pos);
     logResult("setFilter", ok);
     return ok;
 }
@@ -590,8 +589,11 @@ bool DevCtrl::setMirror(int mirrorIdx, int pos)
         return false;
     }
 
-    const long devicePos = toOneBased(pos);
-    const bool ok = SetMirror(panel, devicePos);
+    if (pos < 1) {
+        log(QString("ERROR setMirror: invalid mirror position %1").arg(pos));
+        return false;
+    }
+    const bool ok = SetMirror(panel, pos);
     logResult("setMirror", ok);
     return ok;
 }

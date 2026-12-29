@@ -1,5 +1,6 @@
 #include "devicethread.h"
 #include "devctrl/devctrl.h"
+#include "devctrl/devctrl_GetIndex.h"
 #include "ccd/ccd_hs101.h"
 #include "comportindex.h"
 #include <QDebug>
@@ -10,6 +11,22 @@
 #include <memory>
 #include <vector>
 #include <windows.h>
+
+namespace {
+
+// Device positions read from DevCtrl -> GUI indices for DeviceState and widgets.
+QVariantMap toGuiMonoCfg(QVariantMap cfg)
+{
+    if (cfg.contains("GR"))
+        cfg["GR"] = devicePosToGui(cfg.value("GR").toLongLong());
+    if (cfg.contains("FLTR"))
+        cfg["FLTR"] = devicePosToGui(cfg.value("FLTR").toLongLong());
+    if (cfg.contains("CURREXIT"))
+        cfg["CURREXIT"] = devicePosToGui(cfg.value("CURREXIT").toLongLong());
+    return cfg;
+}
+
+} // namespace
 
 DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent)
     : QObject(parent)
@@ -146,7 +163,7 @@ void DeviceThread::settleAfterAbort()
 
         QThread::msleep(motionTimeouts.abortSettleMs);
         if (!m_abortedInit)
-            emit settingsRead(m_deviceName, m_mono->getSpectrDeviceCfg());
+            emit settingsRead(m_deviceName, toGuiMonoCfg(m_mono->getSpectrDeviceCfg()));
     }
 
     setStatus(m_abortedInit ? DeviceStatus::NotInit : DeviceStatus::Ready);
@@ -357,7 +374,7 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
             const int grat = cmd.params.value("GR", 0).toInt();
             const int timeout = cmd.timeoutMs;
 
-            if (!m_mono->setWL(wl, grat, false))
+            if (!m_mono->setWL(wl, guiToDevicePos(grat), false))
                 return false;
 
             // Hung = IsOperationFinished stays false past the grating-step timeout.
@@ -377,13 +394,13 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
 
             const bool wlSetsGrating = s.contains("WL") && s.contains("GR");
             if (s.contains("GR") && !wlSetsGrating)
-                m_mono->setTurret(s.value("GR").toInt());
+                m_mono->setTurret(guiToDevicePos(s.value("GR").toInt()));
 
             if (s.contains("WL"))
-                m_mono->setWL(s.value("WL").toFloat(), s.value("GR", 0).toInt(), false);
+                m_mono->setWL(s.value("WL").toFloat(), guiToDevicePos(s.value("GR", 0).toInt()), false);
 
             if (s.contains("FLTR"))
-                m_mono->setFilter(0, s.value("FLTR").toInt());
+                m_mono->setFilter(0, guiToDevicePos(s.value("FLTR").toInt()));
             if (s.contains("FLTRAUTO"))
                 m_mono->setFilterAuto(0, s.value("FLTRAUTO").toBool());
 
@@ -402,9 +419,9 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
                 m_mono->setSlitWidth(1, s.value("SLT2").toFloat());
 
             if (s.contains("Mirror"))
-                m_mono->setMirror(0, s.value("Mirror").toInt());
+                m_mono->setMirror(0, guiToDevicePos(s.value("Mirror").toInt()));
             if (s.contains("CURREXIT"))
-                m_mono->setMirror(0, s.value("CURREXIT").toInt());
+                m_mono->setMirror(0, guiToDevicePos(s.value("CURREXIT").toInt()));
 
             if (motion && !m_mono->waitForDevice(timeout))
             {
@@ -427,7 +444,7 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         case DeviceCommand::Type::ReadDispersion:
         {
             float nmPerPixel = 0.0f;
-            const bool ok = m_mono->getDispersion(cmd.params.value("GR", 0).toInt(), &nmPerPixel);
+            const bool ok = m_mono->getDispersion(guiToDevicePos(cmd.params.value("GR", 0).toInt()), &nmPerPixel);
             if (ok)
                 emit valueReady(m_deviceName, cmd.id, nmPerPixel);
             return ok;
@@ -435,7 +452,7 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
 
         case DeviceCommand::Type::Read:
         {
-            const QVariantMap cfg = m_mono->getSpectrDeviceCfg();
+            const QVariantMap cfg = toGuiMonoCfg(m_mono->getSpectrDeviceCfg());
             emit settingsRead(m_deviceName, cfg);
             emit logMessage(QString("Read %1: %2 keys").arg(m_deviceName).arg(cfg.size()));
             return !cfg.isEmpty();
