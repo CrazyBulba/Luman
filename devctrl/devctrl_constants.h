@@ -108,8 +108,8 @@ constexpr int STATE_OFF  = -1;
 constexpr uint8_t SHUTTER_OPEN  = 3;
 constexpr uint8_t SHUTTER_CLOSE = 4;
 
-// Filter control modes (обычно)
-constexpr uint8_t FC_AUTO   = 1;
-constexpr uint8_t FC_MANUAL = 0;
+// Filter control modes (SDK: FC_AUTO=0, FC_MANUAL=1)
+constexpr uint8_t FC_AUTO   = 0;
+constexpr uint8_t FC_MANUAL = 1;
 
 #endif // DEVCTRL_CONSTANTS_H
