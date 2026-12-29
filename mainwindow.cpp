@@ -578,12 +578,12 @@ void MainWindow::init_clicked()
     if (prefix == "DM")
     {
         HWND hwnd = reinterpret_cast<HWND>(this->winId());
-        deviceManager->load("DM160", "COM5", hwnd);
+        deviceManager->load("DM160", "COM6", hwnd);
     }
     else if (prefix == "MS")
     {
         HWND hwnd = reinterpret_cast<HWND>(this->winId());
-        deviceManager->load("MS7504", "COM6", hwnd);
+        deviceManager->load("MS7504", "COM5", hwnd);
     }
     else if (prefix == "CCD1")
         deviceManager->initCCD();
