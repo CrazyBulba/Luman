@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <cstdint>
+#include "../ccd/ccd_structures.h"
 
 // Основные функции psi_ccd2.dll (имена как в Pascal SDK)
 extern "C" {
@@ -11,7 +12,7 @@ __declspec(dllexport) long __stdcall psiccd2_OpenDevice(long devNum, void* ctrl,
 __declspec(dllexport) bool __stdcall psiccd2_CloseDevice(long id);
 __declspec(dllexport) const char* __stdcall psiccd2_GetLastError();
 
-__declspec(dllexport) long __stdcall psiccd2_SetParameters(long id, void* params);
+__declspec(dllexport) long __stdcall psiccd2_SetParameters(long id, TPSICameraParamsV2 params);
 __declspec(dllexport) long __stdcall psiccd2_GetParameters(long id, void* camParams, void* scanParams);
 
 __declspec(dllexport) long __stdcall psiccd2_SetGain(long id, double value);

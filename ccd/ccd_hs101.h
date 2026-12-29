@@ -118,7 +118,7 @@ private:
     using GetCameraStateFn       = long     (__stdcall *)(long id, TPSICameraStateV2* cameraState,
                                                           TMotorsState* motorsState, uint16_t* currLampCount,
                                                           TPSILampsState* lampsState);
-    using SetParametersFn        = long     (__stdcall *)(long id, TPSICameraParamsV2* params);
+    using SetParametersFn        = long     (__stdcall *)(long id, TPSICameraParamsV2 params);
     using GetParametersFn        = long     (__stdcall *)(long id, TPSICameraParamsV2* camParams,
                                                           TPSICameraScanParamsV2* camScanParams);
 
@@ -238,7 +238,7 @@ private:
 
     long deviceId = -1;
     long regionToGet = 0;
-    uint16_t bitsToGet = 16;
+    uint16_t bitsToGet = PSI_CCD_DATA_16BIT;
 
     DllResolve m_loader;
     bool m_opened = false;

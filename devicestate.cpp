@@ -39,10 +39,10 @@ void DeviceState::initDefaults()
             {"Exposure",      100},
             {"Gain",          0.0},
             {"Offset",        0},
-            {"Bits",          16},
+            {"Bits",          PSI_CCD_DATA_16BIT},
             {"ReadoutSpeed",  16},
             {"ExpUnit",       PSI_CCD_UNIT_MSEK},
-            {"StandardMode",  16},
+            {"StandardMode",  PSI_STANDARD_MODE_CCD_PARALLEL},
             {"Temperature",  -70.0},
             // UI-exposed keys (CCD1_CFG_*)
             {"AVERAGES",      1},

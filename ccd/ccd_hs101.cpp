@@ -590,6 +590,9 @@ bool CCD_HS101::applySettings(const QVariantMap& settings)
         camParam->wExpUnit = t.unit;
     }
 
+    if (settings.contains("Bits"))
+        camParam->wBits = static_cast<uint16_t>(settings.value("Bits").toUInt());
+
     return setParameters(*camParam);
 }
 
@@ -603,8 +606,7 @@ bool CCD_HS101::setParameters(const TPSICameraParamsV2& params)
         return false;
     }
     log("CMD setParameters (exposure/speed/mode...)");
-    TPSICameraParamsV2 p = params;
-    const long res = SetParameters(deviceId, &p);
+    const long res = SetParameters(deviceId, params);
     if (res != PSI_ACK_NO_ERROR)
     {
         logError("setParameters", res);

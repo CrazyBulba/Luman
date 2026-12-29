@@ -60,7 +60,7 @@ const char* __stdcall psiccd2_GetLastError()
     return "MOCK: no error";
 }
 
-long __stdcall psiccd2_SetParameters(long, void*)
+long __stdcall psiccd2_SetParameters(long, TPSICameraParamsV2)
 {
     qDebug() << "[MOCK CCD] SetParameters";
     return 0;
