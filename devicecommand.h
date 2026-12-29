@@ -5,6 +5,7 @@
 #include <QVariantMap>
 #include <functional>
 #include <cstdint>
+#include <algorithm>
 
 // Upper bounds for blocking monochromator operations, ms (with margin).
 // Placeholders: to be replaced with values loaded from hardware.ini.
@@ -13,6 +14,7 @@ struct MotionTimeouts {
     int filter = 30000;
     int slit = 15000;
     int mirror = 15000;
+    int shutter = 5000;        // Open/CloseShutter
     int abortSettleMs = 300;   // pause after IsOperationFinished for ops it does not track
 };
 inline MotionTimeouts motionTimeouts;
@@ -95,17 +97,21 @@ struct DeviceCommand
         return c;
     }
 
-    // Timeout of motion operations contained in the parameter map; 0 if none.
+    // Overall timeout for a SetAll: maximum of the individual motion timeouts
+    // present in the map (not the sum). IsOperationFinished tracks one current
+    // operation; waiting after each tracked call is done in DeviceThread.
     static int motionTimeoutMs(const QVariantMap& p) {
         int ms = 0;
         if (p.contains("GR") || p.contains("WL"))
-            ms += motionTimeouts.grating;
+            ms = std::max(ms, motionTimeouts.grating);
         if (p.contains("FLTR"))
-            ms += motionTimeouts.filter;
+            ms = std::max(ms, motionTimeouts.filter);
         if (p.contains("INSLIT1") || p.contains("OUTSLIT2") || p.contains("SLT1") || p.contains("SLT2"))
-            ms += motionTimeouts.slit;
+            ms = std::max(ms, motionTimeouts.slit);
         if (p.contains("Mirror") || p.contains("CURREXIT"))
-            ms += motionTimeouts.mirror;
+            ms = std::max(ms, motionTimeouts.mirror);
+        if (p.contains("SHTR1") || p.contains("SHTR2"))
+            ms = std::max(ms, motionTimeouts.shutter);
         return ms;
     }
 
