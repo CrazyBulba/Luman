@@ -26,6 +26,19 @@ QVariantMap toGuiMonoCfg(QVariantMap cfg)
     return cfg;
 }
 
+// Wait for the current operation tracked by IsOperationFinished.
+// Returns false and marks the device Hung on timeout.
+bool waitTracked(DevCtrl* mono, int timeoutMs, const QString& what,
+                 const std::function<void(const QString&)>& markHung)
+{
+    if (!mono->waitForDevice(timeoutMs))
+    {
+        markHung(QString("%1: IsOperationFinished false after %2 ms").arg(what).arg(timeoutMs));
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 DeviceThread::DeviceThread(Kind kind, const QString& deviceName, QObject* parent)
@@ -389,45 +402,106 @@ bool DeviceThread::execute(const DeviceCommand& cmd)
         case DeviceCommand::Type::SetAll:
         {
             const QVariantMap s = cmd.params;
-            const int timeout = cmd.timeoutMs;
-            const bool motion = DeviceCommand::motionTimeoutMs(s) > 0;
+
+            auto wait = [this](int timeoutMs, const QString& what) -> bool {
+                if (!m_mono->waitForDevice(timeoutMs))
+                {
+                    markHung(QString("%1: IsOperationFinished false after %2 ms").arg(what).arg(timeoutMs));
+                    return false;
+                }
+                return true;
+            };
+
+            // IsOperationFinished tracks one current operation.
+            // Wait after each tracked call so the DLL state machine is not left busy.
 
             const bool wlSetsGrating = s.contains("WL") && s.contains("GR");
             if (s.contains("GR") && !wlSetsGrating)
-                m_mono->setTurret(guiToDevicePos(s.value("GR").toInt()));
+            {
+                if (!m_mono->setTurret(guiToDevicePos(s.value("GR").toInt())))
+                    return false;
+                if (!wait(motionTimeouts.grating, "SetAll setTurret"))
+                    return false;
+            }
 
             if (s.contains("WL"))
-                m_mono->setWL(s.value("WL").toFloat(), guiToDevicePos(s.value("GR", 0).toInt()), false);
+            {
+                if (!m_mono->setWL(s.value("WL").toFloat(),
+                                   guiToDevicePos(s.value("GR", 0).toInt()), false))
+                    return false;
+                if (!wait(motionTimeouts.grating, "SetAll setWL"))
+                    return false;
+            }
 
             if (s.contains("FLTR"))
-                m_mono->setFilter(0, guiToDevicePos(s.value("FLTR").toInt()));
+            {
+                if (!m_mono->setFilter(0, guiToDevicePos(s.value("FLTR").toInt())))
+                    return false;
+                if (!wait(motionTimeouts.filter, "SetAll setFilter"))
+                    return false;
+            }
             if (s.contains("FLTRAUTO"))
-                m_mono->setFilterAuto(0, s.value("FLTRAUTO").toBool());
+                m_mono->setFilterAuto(0, s.value("FLTRAUTO").toBool());   // not tracked by IsOperationFinished
 
             if (s.contains("SHTR1"))
-                m_mono->setShutter(0, s.value("SHTR1").toBool());
+            {
+                if (!m_mono->setShutter(0, s.value("SHTR1").toBool()))
+                    return false;
+                if (!wait(motionTimeouts.shutter, "SetAll setShutter1"))
+                    return false;
+            }
             if (s.contains("SHTR2"))
-                m_mono->setShutter(1, s.value("SHTR2").toBool());
+            {
+                if (!m_mono->setShutter(1, s.value("SHTR2").toBool()))
+                    return false;
+                if (!wait(motionTimeouts.shutter, "SetAll setShutter2"))
+                    return false;
+            }
 
             if (s.contains("INSLIT1"))
-                m_mono->setSlitWidth(0, s.value("INSLIT1").toFloat());
+            {
+                if (!m_mono->setSlitWidth(0, s.value("INSLIT1").toFloat()))
+                    return false;
+                if (!wait(motionTimeouts.slit, "SetAll setSlit1"))
+                    return false;
+            }
             if (s.contains("OUTSLIT2"))
-                m_mono->setSlitWidth(1, s.value("OUTSLIT2").toFloat());
+            {
+                if (!m_mono->setSlitWidth(1, s.value("OUTSLIT2").toFloat()))
+                    return false;
+                if (!wait(motionTimeouts.slit, "SetAll setSlit2"))
+                    return false;
+            }
             if (s.contains("SLT1"))
-                m_mono->setSlitWidth(0, s.value("SLT1").toFloat());
+            {
+                if (!m_mono->setSlitWidth(0, s.value("SLT1").toFloat()))
+                    return false;
+                if (!wait(motionTimeouts.slit, "SetAll setSlit1"))
+                    return false;
+            }
             if (s.contains("SLT2"))
-                m_mono->setSlitWidth(1, s.value("SLT2").toFloat());
+            {
+                if (!m_mono->setSlitWidth(1, s.value("SLT2").toFloat()))
+                    return false;
+                if (!wait(motionTimeouts.slit, "SetAll setSlit2"))
+                    return false;
+            }
 
             if (s.contains("Mirror"))
-                m_mono->setMirror(0, guiToDevicePos(s.value("Mirror").toInt()));
-            if (s.contains("CURREXIT"))
-                m_mono->setMirror(0, guiToDevicePos(s.value("CURREXIT").toInt()));
-
-            if (motion && !m_mono->waitForDevice(timeout))
             {
-                markHung(QString("SetAll: IsOperationFinished false after %1 ms").arg(timeout));
-                return false;
+                if (!m_mono->setMirror(0, guiToDevicePos(s.value("Mirror").toInt())))
+                    return false;
+                if (!wait(motionTimeouts.mirror, "SetAll setMirror"))
+                    return false;
             }
+            if (s.contains("CURREXIT"))
+            {
+                if (!m_mono->setMirror(0, guiToDevicePos(s.value("CURREXIT").toInt())))
+                    return false;
+                if (!wait(motionTimeouts.mirror, "SetAll setMirror"))
+                    return false;
+            }
+
             return true;
         }
 
