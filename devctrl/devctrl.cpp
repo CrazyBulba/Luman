@@ -282,6 +282,7 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
     uint8_t filterMode = 0;
     uint8_t shutterState = 0;
     char turretName[128] = {0};
+    char filtrName[128] = {0};
 
     auto step = [&](const QString& s) {
         log(s);
@@ -318,14 +319,34 @@ QVariantMap DevCtrl::getSpectrDeviceCfg()
         step(QString("GetWaveLength(PANEL_GRATING1) ok=%1 WL=%2").arg(ok).arg(slLengthWave));
     }
 
-    if (GetFilter)
-        GetFilter(PANEL_FILTER1, &filtrNum);
+    if (GetFilter) //filter wheel
+    {
+    bool ok = false;
+
+    ok = GetFilter(PANEL_FILTER1, &filtrNum);
+
+    ok = GetFilterCaption(PANEL_FILTER1,1,filtrName);
+    ok = GetFilterCaption(PANEL_FILTER1,2,filtrName);
+    ok = GetFilterCaption(PANEL_FILTER1,3,filtrName);
+    ok = GetFilterCaption(PANEL_FILTER1,4,filtrName);
+    }
     step(QString("GetFilter = %1").arg(filtrNum));
 
     if (GetFilterControlState)
+    {
         filterMode = GetFilterControlState(PANEL_FILTER1);
+        filterMode = GetFilterControlState(PANEL_FILTER2);
+        filterMode = GetFilterControlState(PANEL_FILTER3);
+        filterMode = GetFilterControlState(PANEL_FILTER4);
+        filterMode = GetFilterControlState(0);
+        filterMode = GetFilterControlState(2);
+        filterMode = GetFilterControlState(3);
+        filterMode = GetFilterControlState(4);
+    }
+
     if (GetShutterState)
         shutterState = GetShutterState(PANEL_SHUTTER1);
+
     if (GetSlitWidth) {
         const bool ok1 = GetSlitWidth(PANEL_SLIT1, &slWidth1);
         const bool ok2 = GetSlitWidth(PANEL_SLIT2, &slWidth2);
@@ -504,7 +525,8 @@ bool DevCtrl::setFilterAuto(int filterIdx, bool autoMode)
         return false;
     }
 
-    SetFilterControl(panel, autoMode ? FC_AUTO : FC_MANUAL);
+    SetFilterControl(PANEL_FILTER2, (autoMode ? FC_AUTO : FC_MANUAL));
+    //SetFilterControl(PANEL_FILTER2, 0x00);  // без каста
     logResult("setFilterAuto", true);
     return true;
 }

@@ -148,6 +148,7 @@ private:
     using GetFilterCaptionFn        = bool (__stdcall *)(long, long, char*);
     using GetFilterControlStateFn   = uint8_t (__stdcall *)(long);
     using SetFilterControlFn        = void (__stdcall *)(long, uint8_t);
+    //using SetFilterControlFn = void (__stdcall *)(int64_t, uint8_t);
 
     using SetMirrorFn               = bool (__stdcall *)(long, long);
     using GetMirrorPosFn            = bool (__stdcall *)(long, long*);
